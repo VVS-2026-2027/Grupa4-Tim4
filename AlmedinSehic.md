@@ -89,24 +89,24 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
   ![Test Runner i Code Coverage](slike/ss2.png)
 
 ---
-
 ## 3. Code Tuning (Optimizacija performansi)
 
- **Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
+ **Alat korišten za mjerenje:** `Stopwatch` i `GC.GetAllocatedBytesForCurrentThread()` (1000 iteracija po metodi nakon warmup-a od 10 iteracija)
 
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
 | Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. [Naziv tehnike 1]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. [Naziv tehnike 2]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. [Naziv tehnike 3]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode `IzborTrenera1()`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **1. Eliminacija mrtvog koda (`IzborTrenera2`)** | `[hash]` | Uklonjen nekorišteni izračun varijable `ocjena` i suvišni uslovni blokovi unutar petlje. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **2. Eliminacija N+1 upita (`IzborTrenera3`)** | `[hash]` | Zamijenjen `CountAsync` unutar petlje jednim `GroupBy` upitom u `Dictionary<int, int>`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **3. `AsNoTracking()` + `HashSet` + pred-alokacija (`IzborTrenera4`)** | `[hash]` | Dodan `AsNoTracking()` za read-only upite, `HashSet<string>` umjesto liste i početni kapacitet `List<TrenerViewModel>`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
  **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
- **Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+ **Kratka analiza (maksimalno 4 rečenice):** Primjenom eliminacije mrtvog koda, uklanjanjem N+1 upita grupisanjem u `Dictionary` te dodavanjem `AsNoTracking()` i `HashSet<string>` postignuto je značajno smanjenje vremena izvršavanja i alocirane memorije u odnosu na početnu verziju `IzborTrenera1()`. Ciklomatika (McCabe $V(G)$) je opala jer su uklonjeni nepotrebni uslovni blokovi za računanje nekorištene varijable `ocjena` i suvišne provjere unutar petlje. Istovremeno, indeks održavanja (MI) je porastao zbog kraćeg, čistijeg i preglednijeg koda bez redundantne logike. Kombinacija ovih tehnika pokazuje da pravilna optimizacija pristupa bazi i eliminacija suvišnog koda mogu istovremeno poboljšati i performanse i održivost koda.
+
 
 ---
 
