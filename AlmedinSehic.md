@@ -22,10 +22,10 @@ U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. Identično / Razlika zbog...]` |
-| **Broj linija koda (LOC)** | - | `[broj]` | - |
-| **Indeks održavanja (MI)** | - | `[broj]` | - |
-| **Dubina nasljeđivanja / Coupling** | - | `[broj]` | - |
+| **Ciklomatska kompleksnost ($V(G)$)** | `[22]` | `[9]` | `[Razlika postoji ako se u IDE alatu analizira starija/kraća verzija metode. Za dostavljeni puni kod metode IzborTrenera(), ručni proračun daje 22 (početna vrijednost 1 + 21 tačka odlučivanja: if, foreach, `]` |
+| **Broj linija koda (LOC)** | - | `[40]` | - |
+| **Indeks održavanja (MI)** | - | `[51]` | - |
+| **Dubina nasljeđivanja / Coupling** | - | `[0/25]` | - |
 
 ### 1.2. Kontrolni graf i IDE Code Metrics
 * **Rukom nacrtan kontrolni graf (CFG):** 
