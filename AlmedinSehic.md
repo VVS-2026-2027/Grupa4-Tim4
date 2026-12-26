@@ -50,7 +50,7 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
   13. **P13 (Uspješan pronalazak i prikaz dostupnog trenera):** `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 15 -> 11 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 -> 22 -> 16 -> 23 -> 25 -> KRAJ` (vraća `View(trenerVMs)` sa sortiranim trenerima i izračunatom ocjenom).
 
 ### 1.3. Diskusija kvaliteta koda
- **Kratka analiza (maksimalno 3 rečenice):** `[Ovdje objasniti šta dobijene vrijednosti govore o održivosti i testabilnosti metode.]`
+ **Kratka analiza (maksimalno 3 rečenice):** `[Dobijene vrijednosti ukazuju da metoda IzborTrenera() ima umjereno nisku održivost (MI = 51) i visoku povezanost sa drugim klasama (Class Coupling = 25), što je rezultat velikog broja ugniježdenih petlji, provjera i direktnih upita prema bazi podataka (N+1 problem). Zbog visoke ciklomatske kompleksnosti i velikog broja tačaka odlučivanja, metoda je teška za testiranje jer zahtijeva veliki broj testnih slučajeva kako bi se pokrile sve nezavisne putanje izvršenja. Refaktoringom (izdvajanjem logike filtriranja i bodovanja u zasebne metode) i optimizacijom upita značajno bi se povećao indeks održavanja i smanjila složenost]`
 
 ---
 
