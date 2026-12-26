@@ -32,7 +32,22 @@ U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti
   *(slika)*
 * **Screenshot IDE Code Metrics alata:**
   ![Code Metrics](slike/ss1.png)
-* **Raspisane putanje u kontrolom grafu:** *(Iz nacrtanog kontrolnog grafa raspisati sve moguće putanje izvršenja koda na osnovu kojih će u nastavku biti kreirani testni slučajevi)*
+* **Raspisane putanje u kontrolom grafu:**
+  
+Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisne putanje izvršenja na kojima se baziraju *white-box* unit testovi:
+  1. **P1 (Prazan email):** `1 -> 2 -> KRAJ` (`userEmail` je `null` ili prazan string $\rightarrow$ redirect na Login).
+  2. **P2 (Korisnik ne postoji u bazi):** `1 -> 3 -> 4 -> KRAJ` (`korisnik == null` $\rightarrow$ `NotFound()`).
+  3. **P3 (Korisnik već ima dodijeljenog trenera):** `1 -> 3 -> 5 -> 6 -> KRAJ` (`IdTrenera != null` $\rightarrow$ redirect na Dashboard).
+  4. **P4 (Korisnik je Administrator ili Trener):** `1 -> 3 -> 5 -> 7 -> 8 -> KRAJ` (`IsInRole("Administrator")` ili `IsInRole("Trener")` $\rightarrow$ redirect na Dashboard).
+  5. **P5 (Korisnik nije definisao cilj):** `1 -> 3 -> 5 -> 7 -> 9 -> 10 -> KRAJ` (`Cilj` je prazan/whitespace $\rightarrow$ greška i redirect na Dashboard).
+  6. **P6 (Nema Identity korisnika niti trenera u bazi):** `1 -> 3 -> 5 -> 7 -> 9 -> 11 -> 16 -> 23 -> 24 -> KRAJ` (obje petlje se ne izvršavaju $\rightarrow$ `trenerVMs.Count == 0`, greška i redirect na Dashboard).
+  7. **P7 (Identity korisnik bez emaila):** `1 -> ... -> 11 -> 12 -> 11 -> ... -> 23 -> 24 -> KRAJ` (preskakanje korisnika zbog praznog emaila).
+  8. **P8 (Identity korisnik nema rolu "Trener"):** `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 13 -> 11 -> ... -> 23 -> 24 -> KRAJ`.
+  9. **P9 (Identity korisnik ima rolu "Trener", ali je sam sebi trener):** `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 15 -> 11 -> 16 -> 17 -> 16 -> ... -> 23 -> 24 -> KRAJ`.
+  10. **P10 (Trener nema definisan cilj):** `1 -> ... -> 16 -> 17 -> 18 -> 16 -> ... -> 23 -> 24 -> KRAJ`.
+  11. **P11 (Cilj trenera se ne poklapa sa ciljem korisnika):** `1 -> ... -> 16 -> 17 -> 18 -> 19 -> 16 -> ... -> 23 -> 24 -> KRAJ`.
+  12. **P12 (Trener je popunio maksimalan broj korisnika >= 10):** `1 -> ... -> 16 -> 17 -> 18 -> 19 -> 20 -> 16 -> ... -> 23 -> 24 -> KRAJ`.
+  13. **P13 (Uspješan pronalazak i prikaz dostupnog trenera):** `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 15 -> 11 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 -> 22 -> 16 -> 23 -> 25 -> KRAJ` (vraća `View(trenerVMs)` sa sortiranim trenerima i izračunatom ocjenom).
 
 ### 1.3. Diskusija kvaliteta koda
  **Kratka analiza (maksimalno 3 rečenice):** `[Ovdje objasniti šta dobijene vrijednosti govore o održivosti i testabilnosti metode.]`
