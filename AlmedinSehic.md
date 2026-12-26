@@ -31,7 +31,7 @@ U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti
 * **Rukom nacrtan kontrolni graf (CFG):** 
   *(slika)*
 * **Screenshot IDE Code Metrics alata:**
-  *(slika)*
+  ![Code Metrics](slike/ss1.png)
 * **Raspisane putanje u kontrolom grafu:** *(Iz nacrtanog kontrolnog grafa raspisati sve moguće putanje izvršenja koda na osnovu kojih će u nastavku biti kreirani testni slučajevi)*
 
 ### 1.3. Diskusija kvaliteta koda
