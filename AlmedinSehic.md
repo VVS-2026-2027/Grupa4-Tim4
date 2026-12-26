@@ -16,7 +16,7 @@ U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti
 
 ## 1. McCabe metrika i kontrolni graf 
 
-**Početni Git commit hash (baseline):** `[unijeti hash, npr. a1b2c3d]`
+**Početni Git commit hash (baseline):** `[b6989aa ]`
 
 ### 1.1. Poređenje ručnog proračuna i IDE alata
 
@@ -56,7 +56,7 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash nakon git commit]`
+ **Git commit hash sa implementiranim testovima:** `[b6989aa]`
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
@@ -104,7 +104,7 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
 | **3. `AsNoTracking()` + `HashSet` + pred-alokacija (`IzborTrenera4`)** | `[hash]` | Dodan `AsNoTracking()` za read-only upite, `HashSet<string>` umjesto liste i početni kapacitet `List<TrenerViewModel>`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
+ **Git commit hash sa implementiranim promjenama:** `[b6989aa ]`
  **Kratka analiza (maksimalno 4 rečenice):** Primjenom eliminacije mrtvog koda, uklanjanjem N+1 upita grupisanjem u `Dictionary` te dodavanjem `AsNoTracking()` i `HashSet<string>` postignuto je značajno smanjenje vremena izvršavanja i alocirane memorije u odnosu na početnu verziju `IzborTrenera1()`. Ciklomatika (McCabe $V(G)$) je opala jer su uklonjeni nepotrebni uslovni blokovi za računanje nekorištene varijable `ocjena` i suvišne provjere unutar petlje. Istovremeno, indeks održavanja (MI) je porastao zbog kraćeg, čistijeg i preglednijeg koda bez redundantne logike. Kombinacija ovih tehnika pokazuje da pravilna optimizacija pristupa bazi i eliminacija suvišnog koda mogu istovremeno poboljšati i performanse i održivost koda.
 
 
