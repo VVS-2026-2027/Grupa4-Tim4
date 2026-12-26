@@ -56,31 +56,37 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+ **Git commit hash sa implementiranim testovima:** `[unijeti hash nakon git commit]`
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
-| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) |Naziv unit test metoda u kodu |
-| :--- | :---: | :--- | :---: |
-| **Statement coverage** | `[Da/Ne]` | `[npr. /]` |  
-| **Branch (Decision) coverage** | `[Da/Ne]` | `[npr. /]` |  |
-| **Condition coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **MCDC coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Loop coverage** | `[Da/Ne]` | `[npr. Nema petlji]` | |
-| **Data flow coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Path coverage** | `[Da/Ne]` | `[npr. Beskonačan broj puteva zbog petlje]` |  |
+| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) | Naziv unit test metoda u kodu |
+| :--- | :---: | :--- | :--- |
+| **Statement coverage** | Da | / | Svi testovi zajedno (`IzborTrenera_UserEmailIsNull_RedirectsToLogin` do `IzborTrenera_DostupniTreneri_ReturnsSortedView`) |
+| **Branch (Decision) coverage** | Da | / | `IzborTrenera_UserEmailIsNull_RedirectsToLogin`, `IzborTrenera_KorisnikNotFound_ReturnsNotFound`, `IzborTrenera_KorisnikVecImaTrenera_RedirectsToDashboard`, `IzborTrenera_KorisnikNemaCilj_SetsErrorAndRedirectsToDashboard`, `IzborTrenera_SviTreneriFiltrirani_RedirectsToDashboard`, `IzborTrenera_DostupniTreneri_ReturnsSortedView` |
+| **Condition coverage** | Da | / | `IzborTrenera_UserIsAdmin_RedirectsToDashboard`, `IzborTrenera_UserIsTrener_RedirectsToDashboard`, `IzborTrenera_KorisnikNemaCilj_SetsErrorAndRedirectsToDashboard` |
+| **MCDC coverage** | Da | Primijenjeno na složeni uslov `User.IsInRole("Administrator") \|\| User.IsInRole("Trener")`, gdje svaki atomski uslov nezavisno mijenja ishod odluke. | `IzborTrenera_UserIsAdmin_RedirectsToDashboard`, `IzborTrenera_UserIsTrener_RedirectsToDashboard`, `IzborTrenera_KorisnikNemaCilj_SetsErrorAndRedirectsToDashboard` |
+| **Loop coverage** | Da | Testirano 0 iteracija, 1 iteracija i više iteracija za obje `foreach` petlje. | `IzborTrenera_NemaKorisnikaNiTrenera_SetsErrorAndRedirects`, `IzborTrenera_DostupniTreneri_ReturnsSortedView`, `IzborTrenera_SviTreneriFiltrirani_RedirectsToDashboard` |
+| **Data flow coverage** | Da | Praćene definicije i upotrebe (def-use parovi) za varijable `treneriEmails`, `trenerVMs`, `brojKorisnika`, `slobodnaMjesta` i `ocjena`. | `IzborTrenera_SviTreneriFiltrirani_RedirectsToDashboard`, `IzborTrenera_DostupniTreneri_ReturnsSortedView` |
+| **Path coverage** | Da (Basis Path) | Puno iscrpno testiranje svih putanja nije praktično zbog petlji, pa je primijenjeno testiranje osnovnih nezavisnih putanja (P1–P13) iz kontrolnog grafa. | Svi napisani unit testovi (`TC-01` do `TC-09`) |
 
 ### 2.2. Dizajnirani testni slučajevi (Pregled)
 
 | ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | `NazivTesta_1` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 4 -> 8]` |
-| **TC-02** | `NazivTesta_2` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 3 -> 5 -> 8]` |
-| **TC-03** | `[...]` | `[...]` | `[...]` | `[...]` |
+| **TC-01** | `IzborTrenera_UserEmailIsNull_RedirectsToLogin` | `email = null` (korisnik nije prijavljen) | `RedirectToActionResult("Login", "Account")` | P1: `1 -> 2 -> KRAJ` |
+| **TC-02** | `IzborTrenera_KorisnikNotFound_ReturnsNotFound` | `email = "nepostoji@test.com"` (nema ga u bazi) | `NotFoundResult` (HTTP 404) | P2: `1 -> 3 -> 4 -> KRAJ` |
+| **TC-03** | `IzborTrenera_KorisnikVecImaTrenera_RedirectsToDashboard` | `email = "k@test.com"`, `IdTrenera = 2` | `RedirectToActionResult("Dashboard")` | P3: `1 -> 3 -> 5 -> 6 -> KRAJ` |
+| **TC-04** | `IzborTrenera_UserIsAdmin_RedirectsToDashboard` | `email = "admin@test.com"`, `isAdmin = true`, `isTrener = false` | `RedirectToActionResult("Dashboard")` | P4 (MCDC A=T, B=F): `1 -> 3 -> 5 -> 7 -> 8 -> KRAJ` |
+| **TC-05** | `IzborTrenera_UserIsTrener_RedirectsToDashboard` | `email = "trener@test.com"`, `isAdmin = false`, `isTrener = true` | `RedirectToActionResult("Dashboard")` | P4 (MCDC A=F, B=T): `1 -> 3 -> 5 -> 7 -> 8 -> KRAJ` |
+| **TC-06** | `IzborTrenera_KorisnikNemaCilj_SetsErrorAndRedirectsToDashboard` | `email = "k@test.com"`, `Cilj = ""`, `isAdmin = false`, `isTrener = false` | `TempData["Error"] = "Prvo morate definisati svoj cilj."`, `RedirectToActionResult("Dashboard")` | P5 (MCDC A=F, B=F): `1 -> 3 -> 5 -> 7 -> 9 -> 10 -> KRAJ` |
+| **TC-07** | `IzborTrenera_NemaKorisnikaNiTrenera_SetsErrorAndRedirects` | `email = "k@test.com"`, `Cilj = "Snaga"`, prazna lista korisnika/trenera | `TempData["Error"] = "Trenutno nema dostupnih trenera za vaš cilj."`, `RedirectToActionResult("Dashboard")` | P6 (0 iteracija petlji): `1 -> 3 -> 5 -> 7 -> 9 -> 11 -> 16 -> 23 -> 24 -> KRAJ` |
+| **TC-08** | `IzborTrenera_SviTreneriFiltrirani_RedirectsToDashboard` | Identity korisnici bez emaila, bez role `"Trener"`, trener = sam korisnik, prazan cilj, različit cilj, pun kapacitet (10) | `RedirectToActionResult("Dashboard")` (svi treneri preskočeni `continue` naredbom) | P7, P8, P9, P10, P11, P12: `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 15 -> 11 -> 16 -> 17 -> 18 -> 19 -> 20 -> 16 -> 23 -> 24 -> KRAJ` |
+| **TC-09** | `IzborTrenera_DostupniTreneri_ReturnsSortedView` | 2 validna trenera: Marko (0 klijenata, cilj `"mršavljenje"`) i Ana (8 klijenata, cilj `"Mršavljenje"`) | `ViewResult` sa sortiranom listom `[Marko, Ana]` (sve grane proračuna ocjene izvršene) | P13: `1 -> ... -> 11 -> 12 -> 13 -> 14 -> 15 -> 11 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 -> 22 -> 16 -> 23 -> 25 -> KRAJ` |
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
  **Screenshot Test Runner-a i Code Coverage alata:**
-  `(slika)`
+  `![Test Runner i Code Coverage](slike/ss2.png)`
 
 ---
 
