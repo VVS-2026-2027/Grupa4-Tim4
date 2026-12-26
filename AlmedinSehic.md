@@ -86,7 +86,7 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
  **Screenshot Test Runner-a i Code Coverage alata:**
-  `![Test Runner i Code Coverage](slike/ss2.png)`
+  ![Test Runner i Code Coverage](slike/ss2.png)
 
 ---
 
