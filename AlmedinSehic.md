@@ -138,15 +138,5 @@ U poređenju sa početnom verzijom (`IzborTrenera1()`), primjena tri iterativne 
   `(slika)`
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** Primjenom pet refaktoring tehnika na optimizovanu metodu `IzborTrenera4()`, glavna metoda `IzborTreneraRefaktorisano()` postala je značajno kraća, čitljivija i modularnija jer je svaka odgovornost izdvojena u zasebnu pomoćnu metodu. Ciklomatska kompleksnost je smanjena sa `17` na `7` (**-58.8%**), a broj linija koda prepolovljen sa `74` na `36` (**-51.4%**). Kao rezultat, indeks održavanja (MI) porastao je sa `40` na `52` (**+12**), čime je olakšano buduće testiranje i održavanje koda bez gubitka performansi postignutih u fazi code tuninga.
-```[cite: 6, 7]za 4) | Promjena ($\Delta$) |
-| :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[npr. +15]` |
+ **Kratka analiza (maksimalno 3 rečenice):** '[Primjenom pet refaktoring tehnika na optimizovanu metodu `IzborTrenera4()`, glavna metoda `IzborTreneraRefaktorisano()` postala je značajno kraća, čitljivija i modularnija jer je svaka odgovornost izdvojena u zasebnu pomoćnu metodu. Ciklomatska kompleksnost je smanjena sa `17` na `7` (**-58.8%**), a broj linija koda prepolovljen sa `74` na `36` (**-51.4%**). Kao rezultat, indeks održavanja (MI) porastao je sa `40` na `52` (**+12**), čime je olakšano buduće testiranje i održavanje koda bez gubitka performansi postignutih u fazi code tuninga.]'
 
- **Screenshot finalnog stanja Code Metrics alata:**
-  `(slika)`
-
-### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
