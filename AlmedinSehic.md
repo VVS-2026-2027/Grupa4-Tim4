@@ -89,25 +89,27 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
   ![Test Runner i Code Coverage](slike/ss2.png)
 
 ---
-## 3. Code Tuning (Optimizacija performansi)
+## 3. Code Tuning
 
- **Alat korišten za mjerenje:** `Stopwatch` i `GC.GetAllocatedBytesForCurrentThread()` (1000 iteracija po metodi nakon warmup-a od 10 iteracija)
+**Git commit hash (nakon code tuninga):** `[unijeti hash]`
 
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja (1000 iteracija)
 
-### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
+| Verzija metode | Primijenjena tehnika code tuninga | Vrijeme (`ms/iter`) | Ukupno vrijeme (`ms`) | Alocirana memorija (`KB/iter`) | McCabe ($V(G)$) | Maintainability Index (MI) | LOC |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`IzborTrenera1()`** | Baseline (početna verzija) | `4.5514` | `4551.4` | `286.52` | `9` | `51` | `40` |
+| **`IzborTrenera2()`** | Eliminacija mrtvog koda (Dead Code Elimination) | `2.5895` | `2589.5` | `286.11` | `17` | `43` | `64` |
+| **`IzborTrenera3()`** | Eliminacija N+1 upita (`GroupBy` projekcija u `Dictionary`) | `1.3943` | `1394.3` | `123.19` | `17` | `40` | `70` |
+| **`IzborTrenera4()`** | `AsNoTracking()` + `HashSet<string>` + pred-alokacija liste | `1.2956` | `1295.6` | `131.43` | `17` | `40` | `74` |
 
-| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
-| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode `IzborTrenera1()`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. Eliminacija mrtvog koda (`IzborTrenera2`)** | `[hash]` | Uklonjen nekorišteni izračun varijable `ocjena` i suvišni uslovni blokovi unutar petlje. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. Eliminacija N+1 upita (`IzborTrenera3`)** | `[hash]` | Zamijenjen `CountAsync` unutar petlje jednim `GroupBy` upitom u `Dictionary<int, int>`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. `AsNoTracking()` + `HashSet` + pred-alokacija (`IzborTrenera4`)** | `[hash]` | Dodan `AsNoTracking()` za read-only upite, `HashSet<string>` umjesto liste i početni kapacitet `List<TrenerViewModel>`. | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+### 3.2. Diskusija rezultata
 
-### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[b6989aa ]`
- **Kratka analiza (maksimalno 4 rečenice):** Primjenom eliminacije mrtvog koda, uklanjanjem N+1 upita grupisanjem u `Dictionary` te dodavanjem `AsNoTracking()` i `HashSet<string>` postignuto je značajno smanjenje vremena izvršavanja i alocirane memorije u odnosu na početnu verziju `IzborTrenera1()`. Ciklomatika (McCabe $V(G)$) je opala jer su uklonjeni nepotrebni uslovni blokovi za računanje nekorištene varijable `ocjena` i suvišne provjere unutar petlje. Istovremeno, indeks održavanja (MI) je porastao zbog kraćeg, čistijeg i preglednijeg koda bez redundantne logike. Kombinacija ovih tehnika pokazuje da pravilna optimizacija pristupa bazi i eliminacija suvišnog koda mogu istovremeno poboljšati i performanse i održivost koda.
+U poređenju sa početnom verzijom (`IzborTrenera1()`), primjena tri iterativne tehnike code tuninga smanjila je prosječno vrijeme izvršavanja po iteraciji sa **4.5514 ms** na **1.2956 ms** (ubrzanje od **3.51×**, odnosno smanjenje vremena za **71.5%**).
 
-
+* **Eliminacija mrtvog koda (`IzborTrenera2`)** uklonila je nekorišteni izračun varijable `ocjena` unutar petlje, čime je vrijeme izvršavanja gotovo prepolovljeno (sa `4.5514 ms` na `2.5895 ms`), dok je alocirana memorija ostala praktično nepromijenjena (`286.11 KB/iter`). U odnosu na punu ne-optimizovanu metodu `IzborTrenera()` ($V(G) = 23$, MI = `37`, LOC = `120`), ciklomatska kompleksnost je pala na **17**, a indeks održavanja porastao na **43**.
+* **Eliminacija N+1 upita (`IzborTrenera3`)** donijela je najveći skok u efikasnosti memorije i brzine: zamjenom pojedinačnog `CountAsync` upita u petlji jednim grupisanim upitom u `Dictionary<int, int>`, vrijeme je spušteno na `1.3943 ms/iter`, a alocirana memorija je smanjena za **57%** (sa `286.11 KB` na `123.19 KB/iter`).
+* **Dodatne optimizacije (`IzborTrenera4`)** korištenjem `AsNoTracking()`, `HashSet<string>` i pred-alokacijom kapaciteta liste dodatno su ubrzale metodu na konačnih **`1.2956 ms/iter`**, uz minimalan porast memorije (`131.43 KB/iter`) usljed kreiranja `HashSet` strukture za brže pretraživanje.
+* **Utjecaj na McCabe ($V(G)$) i MI:** U poređenju sa punom referentnom metodom `IzborTrenera()` ($V(G) = 23$, MI = `37`), tuning je smanjio kompleksnost na $V(G) = 17$ i podigao MI na `40`. Blagi pad MI sa `43` (verzija 2) na `40` (verzije 3 i 4) očekivan je kompromis jer uvođenje `GroupBy` projekcija, `AsNoTracking()` i `HashSet` struktura blago povećava broj linija koda (`64` → `74`), zbog čega slijedi **Faza 4 (Refaktoring)** da bi se poboljšala čitljivost i dodatno podigao indeks održavanja.
 ---
 
 ## 4. Refaktoring
