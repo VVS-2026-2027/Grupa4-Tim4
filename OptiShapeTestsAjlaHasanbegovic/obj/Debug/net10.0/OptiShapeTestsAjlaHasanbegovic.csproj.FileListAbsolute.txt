@@ -357,3 +357,6 @@ C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\obj\Debug\net10.0\OptiShapeTestsAjlaHasanbegovic.pdb
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\obj\Debug\net10.0\OptiShapeTestsAjlaHasanbegovic.genruntimeconfig.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\obj\Debug\net10.0\ref\OptiShapeTestsAjlaHasanbegovic.dll
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\bin\Debug\net10.0\Castle.Core.dll
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.InMemory.dll
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\OptiShapeTestsAjlaHasanbegovic\bin\Debug\net10.0\Moq.dll
