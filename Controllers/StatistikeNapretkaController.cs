@@ -272,6 +272,430 @@ namespace OptiShape.Controllers
         }
 
 
+        // =====================================================================
+        // VVS Projektni zadatak II - Anes Mirvić
+        // Analizirana metoda: Edit (POST) - izmjena statistike napretka i izračun BMI.
+        // Edit1 = početna verzija (kopija originala), Edit2-Edit4 = code tuning,
+        // EditRefaktorisano = verzija nakon refaktoringa.
+        // [NonAction] => metode nisu dostupne kao web akcije, koriste se iz testova.
+        // =====================================================================
+
+        // ---------- Edit1: početna verzija (baseline, identična originalnoj Edit metodi) ----------
+        [NonAction]
+        public async Task<IActionResult> Edit1(int id, StatistikeNapretka statistikeNapretka)
+        {
+            if (id != statistikeNapretka.IdZapisa)
+                return NotFound();
+
+            var korisnik = await _context.Korisnik.FirstOrDefaultAsync(k => k.IdKorisnika == statistikeNapretka.IdKorisnika);
+
+            if (korisnik == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+            }
+            else
+            {
+                if (User.IsInRole("Trener"))
+                {
+                    var email = User.Identity?.Name;
+                    var trener = await _context.Korisnik.FirstOrDefaultAsync(k => k.Email == email);
+
+                    if (trener == null || korisnik.IdTrenera != trener.IdKorisnika)
+                        return Forbid();
+                }
+
+                var visinaMetri = korisnik.Visina / 100.0;
+                if (visinaMetri > 0)
+                {
+                    statistikeNapretka.Bmi = Math.Round(statistikeNapretka.Tezina / (visinaMetri * visinaMetri), 2);
+                }
+                else
+                {
+                    ModelState.AddModelError("IdKorisnika", "Visina korisnika nije validna.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(statistikeNapretka);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "Statistika napretka je uspješno ažurirana.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!StatistikeNapretkaExists(statistikeNapretka.IdZapisa))
+                        return NotFound();
+                    else
+                        throw;
+                }
+            }
+
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    Console.WriteLine($"Greška za {entry.Key}: {error.ErrorMessage}");
+                }
+            }
+
+            var korisnici = await _context.Korisnik
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
+        // ---------- Edit2: TEHNIKA 1 - minimizacija posla unutar petlje ----------
+        // Console.WriteLine (skupa I/O operacija) se više ne poziva u svakoj iteraciji,
+        // nego se poruke skupljaju u StringBuilder i ispisuju jednim pozivom nakon petlje.
+        [NonAction]
+        public async Task<IActionResult> Edit2(int id, StatistikeNapretka statistikeNapretka)
+        {
+            if (id != statistikeNapretka.IdZapisa)
+                return NotFound();
+
+            var korisnik = await _context.Korisnik.FirstOrDefaultAsync(k => k.IdKorisnika == statistikeNapretka.IdKorisnika);
+
+            if (korisnik == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+            }
+            else
+            {
+                if (User.IsInRole("Trener"))
+                {
+                    var email = User.Identity?.Name;
+                    var trener = await _context.Korisnik.FirstOrDefaultAsync(k => k.Email == email);
+
+                    if (trener == null || korisnik.IdTrenera != trener.IdKorisnika)
+                        return Forbid();
+                }
+
+                var visinaMetri = korisnik.Visina / 100.0;
+                if (visinaMetri > 0)
+                {
+                    statistikeNapretka.Bmi = Math.Round(statistikeNapretka.Tezina / (visinaMetri * visinaMetri), 2);
+                }
+                else
+                {
+                    ModelState.AddModelError("IdKorisnika", "Visina korisnika nije validna.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(statistikeNapretka);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "Statistika napretka je uspješno ažurirana.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!StatistikeNapretkaExists(statistikeNapretka.IdZapisa))
+                        return NotFound();
+                    else
+                        throw;
+                }
+            }
+
+            var log = new System.Text.StringBuilder();
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    log.Append("Greška za ").Append(entry.Key).Append(": ").AppendLine(error.ErrorMessage);
+                }
+            }
+            Console.Write(log.ToString());
+
+            var korisnici = await _context.Korisnik
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
+        // ---------- Edit3: TEHNIKA 2 - smanjenje obima učitanih podataka ----------
+        // AsNoTracking() (EF ne prati entitete koji se samo čitaju) + projekcija Select(...)
+        // samo na kolone koje metoda stvarno koristi, umjesto učitavanja cijelog Korisnik entiteta.
+        [NonAction]
+        public async Task<IActionResult> Edit3(int id, StatistikeNapretka statistikeNapretka)
+        {
+            if (id != statistikeNapretka.IdZapisa)
+                return NotFound();
+
+            var korisnik = await _context.Korisnik.AsNoTracking()
+                .Where(k => k.IdKorisnika == statistikeNapretka.IdKorisnika)
+                .Select(k => new { k.IdTrenera, k.Visina })
+                .FirstOrDefaultAsync();
+
+            if (korisnik == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+            }
+            else
+            {
+                if (User.IsInRole("Trener"))
+                {
+                    var email = User.Identity?.Name;
+                    var trener = await _context.Korisnik.AsNoTracking()
+                        .Where(k => k.Email == email)
+                        .Select(k => new { k.IdKorisnika })
+                        .FirstOrDefaultAsync();
+
+                    if (trener == null || korisnik.IdTrenera != trener.IdKorisnika)
+                        return Forbid();
+                }
+
+                var visinaMetri = korisnik.Visina / 100.0;
+                if (visinaMetri > 0)
+                {
+                    statistikeNapretka.Bmi = Math.Round(statistikeNapretka.Tezina / (visinaMetri * visinaMetri), 2);
+                }
+                else
+                {
+                    ModelState.AddModelError("IdKorisnika", "Visina korisnika nije validna.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(statistikeNapretka);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "Statistika napretka je uspješno ažurirana.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!StatistikeNapretkaExists(statistikeNapretka.IdZapisa))
+                        return NotFound();
+                    else
+                        throw;
+                }
+            }
+
+            var log = new System.Text.StringBuilder();
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    log.Append("Greška za ").Append(entry.Key).Append(": ").AppendLine(error.ErrorMessage);
+                }
+            }
+            Console.Write(log.ToString());
+
+            var korisnici = await _context.Korisnik.AsNoTracking()
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
+        // ---------- Edit4: TEHNIKA 3 - spajanje upita (jamming) ----------
+        // Korisnik i prijavljeni trener se dohvataju JEDNIM upitom umjesto dva odvojena
+        // (manje odlazaka u bazu). Uloga se provjerava jednom i rezultat se pamti u varijabli.
+        [NonAction]
+        public async Task<IActionResult> Edit4(int id, StatistikeNapretka statistikeNapretka)
+        {
+            if (id != statistikeNapretka.IdZapisa)
+                return NotFound();
+
+            var jeTrener = User.IsInRole("Trener");
+            var email = jeTrener ? User.Identity?.Name : null;
+            var idKorisnika = statistikeNapretka.IdKorisnika;
+
+            var osobe = await _context.Korisnik.AsNoTracking()
+                .Where(k => k.IdKorisnika == idKorisnika || (jeTrener && k.Email == email))
+                .Select(k => new { k.IdKorisnika, k.Email, k.IdTrenera, k.Visina })
+                .ToListAsync();
+
+            var korisnik = osobe.FirstOrDefault(k => k.IdKorisnika == idKorisnika);
+
+            if (korisnik == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+            }
+            else
+            {
+                if (jeTrener)
+                {
+                    var trener = osobe.FirstOrDefault(k => k.Email == email);
+
+                    if (trener == null || korisnik.IdTrenera != trener.IdKorisnika)
+                        return Forbid();
+                }
+
+                var visinaMetri = korisnik.Visina / 100.0;
+                if (visinaMetri > 0)
+                {
+                    statistikeNapretka.Bmi = Math.Round(statistikeNapretka.Tezina / (visinaMetri * visinaMetri), 2);
+                }
+                else
+                {
+                    ModelState.AddModelError("IdKorisnika", "Visina korisnika nije validna.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(statistikeNapretka);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "Statistika napretka je uspješno ažurirana.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!StatistikeNapretkaExists(statistikeNapretka.IdZapisa))
+                        return NotFound();
+                    else
+                        throw;
+                }
+            }
+
+            var log = new System.Text.StringBuilder();
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    log.Append("Greška za ").Append(entry.Key).Append(": ").AppendLine(error.ErrorMessage);
+                }
+            }
+            Console.Write(log.ToString());
+
+            var korisnici = await _context.Korisnik.AsNoTracking()
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
+        // =====================================================================
+        // REFAKTORING (nakon code tuninga, polazi od Edit4)
+        // =====================================================================
+
+        // Replace Magic Literal: konstante umjesto ponovljenih stringova
+        private const string UlogaTrener = "Trener";
+        private const string KljucKorisnik = "IdKorisnika";
+        private const string PorukaKorisnikNijePronadjen = "Korisnik nije pronađen.";
+        private const string PorukaNevalidnaVisina = "Visina korisnika nije validna.";
+        private const string PorukaIzmjenaUspjesna = "Statistika napretka je uspješno ažurirana.";
+
+        // Introduce Parameter Object / Replace anonymous type: imenovani tip za podatke o osobi
+        private sealed record OsobaPodaci(int IdKorisnika, string Email, int? IdTrenera, double Visina);
+
+        [NonAction]
+        public async Task<IActionResult> EditRefaktorisano(int id, StatistikeNapretka statistikeNapretka)
+        {
+            if (id != statistikeNapretka.IdZapisa)
+                return NotFound();
+
+            var jeTrener = User.IsInRole(UlogaTrener);
+            var (korisnik, trener) = await DohvatiKorisnikaITreneraAsync(statistikeNapretka.IdKorisnika, jeTrener);
+
+            if (korisnik != null && !SmijeUredjivati(korisnik, trener, jeTrener))
+                return Forbid();
+
+            PostaviBmiIliGresku(statistikeNapretka, korisnik);
+
+            if (ModelState.IsValid)
+                return await SnimiIzmjenuAsync(statistikeNapretka);
+
+            ZabiljeziGreskeModela();
+            await PopuniPadajuciMeniKorisnikaAsync(statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
+        // Extract Method: jedan upit za korisnika i (ako je prijavljen trener) trenera
+        private async Task<(OsobaPodaci? korisnik, OsobaPodaci? trener)> DohvatiKorisnikaITreneraAsync(int idKorisnika, bool jeTrener)
+        {
+            var emailTrenera = jeTrener ? User.Identity?.Name : null;
+
+            var osobe = await _context.Korisnik.AsNoTracking()
+                .Where(k => k.IdKorisnika == idKorisnika || (jeTrener && k.Email == emailTrenera))
+                .Select(k => new OsobaPodaci(k.IdKorisnika, k.Email, k.IdTrenera, k.Visina))
+                .ToListAsync();
+
+            var korisnik = osobe.FirstOrDefault(o => o.IdKorisnika == idKorisnika);
+            var trener = jeTrener ? osobe.FirstOrDefault(o => o.Email == emailTrenera) : null;
+            return (korisnik, trener);
+        }
+
+        // Decompose Conditional: pravilo pristupa izdvojeno u metodu s imenom koje ga objašnjava
+        private static bool SmijeUredjivati(OsobaPodaci korisnik, OsobaPodaci? trener, bool jeTrener)
+            => !jeTrener || (trener != null && korisnik.IdTrenera == trener.IdKorisnika);
+
+        // Extract Method + Replace Nested Conditional with Guard Clauses
+        private void PostaviBmiIliGresku(StatistikeNapretka statistika, OsobaPodaci? korisnik)
+        {
+            if (korisnik == null)
+            {
+                ModelState.AddModelError(KljucKorisnik, PorukaKorisnikNijePronadjen);
+                return;
+            }
+
+            if (korisnik.Visina <= 0)
+            {
+                ModelState.AddModelError(KljucKorisnik, PorukaNevalidnaVisina);
+                return;
+            }
+
+            statistika.Bmi = IzracunajBmi(statistika.Tezina, korisnik.Visina);
+        }
+
+        // Extract Method: formula za BMI na jednom mjestu (ponovo iskoristiva)
+        public static double IzracunajBmi(double tezinaKg, double visinaCm)
+        {
+            var visinaMetri = visinaCm / 100.0;
+            return Math.Round(tezinaKg / (visinaMetri * visinaMetri), 2);
+        }
+
+        // Extract Method: snimanje + obrada konkurentne izmjene (exception filter umjesto if/else + throw)
+        private async Task<IActionResult> SnimiIzmjenuAsync(StatistikeNapretka statistika)
+        {
+            try
+            {
+                _context.Update(statistika);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = PorukaIzmjenaUspjesna;
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateConcurrencyException) when (!StatistikeNapretkaExists(statistika.IdZapisa))
+            {
+                return NotFound();
+            }
+        }
+
+        // Replace Loop with Pipeline (LINQ): ugniježđene foreach petlje zamijenjene jednim izrazom
+        private void ZabiljeziGreskeModela()
+        {
+            var poruke = ModelState.SelectMany(stavka => stavka.Value!.Errors
+                .Select(greska => $"Greška za {stavka.Key}: {greska.ErrorMessage}"));
+            Console.WriteLine(string.Join(Environment.NewLine, poruke));
+        }
+
+        // Extract Method: punjenje padajućeg menija korisnika
+        private async Task PopuniPadajuciMeniKorisnikaAsync(int odabraniKorisnik)
+        {
+            var korisnici = await _context.Korisnik.AsNoTracking()
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+
+            ViewData[KljucKorisnik] = new SelectList(korisnici, "IdKorisnika", "PunoIme", odabraniKorisnik);
+        }
+
         // GET: StatistikeNapretka/Delete/5
         [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Delete(int? id)

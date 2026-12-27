@@ -5,6 +5,8 @@ VisualStudioVersion = 17.13.35919.96
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OptiShape", "OptiShape.csproj", "{2A7FB23A-BD1D-4FE1-8CE8-410C1895264A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OptiShapeTestsAnes", "OptiShapeTestsAnes\OptiShapeTestsAnes.csproj", "{CCDEEF9C-1375-4D35-A466-2877618D7F6B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{2A7FB23A-BD1D-4FE1-8CE8-410C1895264A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2A7FB23A-BD1D-4FE1-8CE8-410C1895264A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2A7FB23A-BD1D-4FE1-8CE8-410C1895264A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CCDEEF9C-1375-4D35-A466-2877618D7F6B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CCDEEF9C-1375-4D35-A466-2877618D7F6B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CCDEEF9C-1375-4D35-A466-2877618D7F6B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CCDEEF9C-1375-4D35-A466-2877618D7F6B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

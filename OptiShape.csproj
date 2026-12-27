@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -9,6 +9,10 @@
 
   <ItemGroup>
     <Compile Remove="Views\PlanIshraneITreninga\Index.cshtml.cs" />
+    <Compile Remove="OptiShapeTests*\**;TestResults\**" />
+    <Content Remove="OptiShapeTests*\**;TestResults\**" />
+    <None Remove="OptiShapeTests*\**;TestResults\**" />
+    <EmbeddedResource Remove="OptiShapeTests*\**;TestResults\**" />
   </ItemGroup>
 
   <ItemGroup>
