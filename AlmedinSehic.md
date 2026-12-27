@@ -91,7 +91,7 @@ Na osnovu nacrtanog kontrolnog grafa (CFG), identifikovane su sljedeće nezavisn
 ---
 ## 3. Code Tuning
 
-**Git commit hash (nakon code tuninga):** `[unijeti hash]`
+**Git commit hash (nakon code tuninga):** `[552d4ef]`
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja (1000 iteracija)
 
@@ -114,7 +114,7 @@ U poređenju sa početnom verzijom (`IzborTrenera1()`), primjena tri iterativne 
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+ **Finalni Git commit hash (nakon refaktoringa):** `[552d4ef]`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
