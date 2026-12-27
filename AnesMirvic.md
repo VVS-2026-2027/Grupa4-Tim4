@@ -1,7 +1,7 @@
 # Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
 * **Ime i prezime studenta:** [Anes Mirvić]
-* **Broj indeksa:** [18984]
+* **Broj indeksa:** 18984
 * **Tim / Grupa:** [Tim 4 / Grupa 4]
 * **Analizirana metoda:** `StatistikeNapretkaController.Edit(int id, StatistikeNapretka statistikeNapretka)` (POST) – izmjena statistike napretka uz provjeru prava pristupa i izračun BMI
 
@@ -13,7 +13,7 @@ Metoda nije proširivana: ručno izračunata ciklomatska kompleksnost originalne
 
 ## 1. McCabe metrika i kontrolni graf
 
-**Početni Git commit hash (baseline):** `[UPIŠI HASH commita sa Edit1]`
+**Početni Git commit hash (baseline):** `1a2d735`
 
 ### 1.1. Poređenje ručnog proračuna i IDE alata
 
@@ -52,7 +52,7 @@ Ručni proračun (tačke odlučivanja): `if (id != …)` (1), `if (korisnik == n
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[UPIŠI HASH]`
+ **Git commit hash sa implementiranim testovima:** `a2416ba`
 
 Testovi su u fajlu `OptiShapeTestsAnes/Projekat2/EditWhiteBoxTests.cs` (MSTest, EF Core InMemory baza, Moq za `UserManager`). Iznad svakog testa je komentar sa white box tehnikom i slučajem. Izmjerena pokrivenost metode `Edit` (coverlet): **100 % linija/iskaza** i **95,45 % grana (21/22)**. Jedina nepokrivena grana je `null` grana operatora `?.` u `User.Identity?.Name`, koja je **neizvodljiva**: do te linije se dolazi samo ako `User.IsInRole("Trener")` vrati `true`, a to je moguće samo kada prijavljeni korisnik ima identitet (`Identity != null`).
 
@@ -91,7 +91,7 @@ Testovi su u fajlu `OptiShapeTestsAnes/Projekat2/EditWhiteBoxTests.cs` (MSTest, 
 ---
 ## 3. Code Tuning
 
-**Git commit hash (nakon code tuninga):** `[UPIŠI HASH]`
+**Git commit hash (nakon code tuninga):** `a2416ba`
 
 Sve verzije su u `Controllers/StatistikeNapretkaController.cs` i označene sa `[NonAction]` (nisu web akcije). Originalna akcija `Edit` nije mijenjana. Mjerenje radi test `OptiShapeTestsAnes/Projekat2/EditBenchmark.cs`: zagrijavanje svih verzija (500 iteracija), zatim **3 kruga × 5000 iteracija** po verziji, a u svakoj iteraciji se izvrše 3 scenarija (trener – uspjeh, administrator – uspjeh, nevalidna visina). Vrijeme se mjeri sa `Stopwatch`, a memorija sa `GC.GetTotalAllocatedBytes(true)`. Prikazan je prosjek krugova.
 
@@ -118,7 +118,7 @@ Sve verzije su u `Controllers/StatistikeNapretkaController.cs` i označene sa `[
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[UPIŠI HASH]`
+ **Finalni Git commit hash (nakon refaktoringa):** `a2416ba`
 
 Refaktoring polazi od `Edit4()` (zadržava spojeni upit i `AsNoTracking`). Rezultat je metoda `EditRefaktorisano()` sa pomoćnim metodama u istom kontroleru. Test `SveVerzije_IstiRezultatKaoOriginal` potvrđuje da je ponašanje ostalo isto.
 
