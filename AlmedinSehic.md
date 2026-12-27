@@ -29,7 +29,7 @@ U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti
 
 ### 1.2. Kontrolni graf i IDE Code Metrics
 * **Rukom nacrtan kontrolni graf (CFG):** 
-  *(slika)*
+   ![](slike/s1.jpeg)
 * **Screenshot IDE Code Metrics alata:**
   ![Code Metrics](slike/ss1.png)
 * **Raspisane putanje u kontrolom grafu:**
