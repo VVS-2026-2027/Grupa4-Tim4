@@ -215,10 +215,18 @@ namespace OptiShape.Controllers
             if (korisnik == null)
                 return NotFound("Korisnik nije pronađen.");
 
-            // Set automatically determined values
             placanje.IdKorisnika = korisnik.IdKorisnika;
             placanje.PopustPrimijenjen = korisnik.StudentskiStatus;
-            placanje.Iznos = korisnik.StudentskiStatus ? 7.00 : 10.00;
+
+            double osnovnaCijena = 10.00;
+            double popust = 0.00;
+
+            if (korisnik.StudentskiStatus)
+            {
+                popust = osnovnaCijena * 0.30;
+            }
+
+            placanje.Iznos = osnovnaCijena - popust;
 
             // Remove Iznos field from ModelState validation since we're setting it programmatically
             ModelState.Remove("Iznos");
