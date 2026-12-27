@@ -390,7 +390,8 @@ namespace OptiShape.Controllers
             var brojKorisnikaPoTreneru = await _db.Korisnik
                 .Where(k => k.IdTrenera != null && trenerIds.Contains(k.IdTrenera.Value))
                 .GroupBy(k => k.IdTrenera!.Value)
-                .ToDictionaryAsync(g => g.Key, g => g.Count());
+                .Select(g => new { TrenerId = g.Key, Broj = g.Count() })
+                .ToDictionaryAsync(x => x.TrenerId, x => x.Broj);
 
             var trenerVMs = new List<TrenerViewModel>();
 
@@ -464,7 +465,8 @@ namespace OptiShape.Controllers
                 .AsNoTracking()
                 .Where(k => k.IdTrenera != null && trenerIds.Contains(k.IdTrenera.Value))
                 .GroupBy(k => k.IdTrenera!.Value)
-                .ToDictionaryAsync(g => g.Key, g => g.Count());
+                .Select(g => new { TrenerId = g.Key, Broj = g.Count() })
+                .ToDictionaryAsync(x => x.TrenerId, x => x.Broj);
 
             var trenerVMs = new List<TrenerViewModel>(treneri.Count);
 
@@ -484,6 +486,123 @@ namespace OptiShape.Controllers
             }
 
             return View(trenerVMs.OrderBy(t => t.BrojKorisnika).ThenBy(t => t.Trener.Ime).ToList());
+        }
+
+        // ============================================================
+        // FAZA 4: Refaktoring (na bazi najbrže verzije IzborTrenera4)
+        // Primijenjene tehnike:
+        //  1. Replace Magic Literal (konstante)
+        //  2. Extract Method (helper metode)
+        //  3. Decompose Conditional (čitljiv uslov prava pristupa)
+        //  4. Eliminate Duplicate Code
+        //  5. Replace Loop with LINQ
+        // ============================================================
+        private const int MaksimalanBrojKorisnika = 10;
+        private const string UlogaAdministrator = "Administrator";
+        private const string UlogaTrener = "Trener";
+        private const string PorukaNemaCilj = "Prvo morate definisati svoj cilj.";
+        private const string PorukaNemaTrenera = "Trenutno nema dostupnih trenera za vaš cilj.";
+
+        [Authorize]
+        public async Task<IActionResult> IzborTreneraRefaktorisano()
+        {
+            var userEmail = User.Identity?.Name;
+            if (string.IsNullOrEmpty(userEmail))
+                return RedirectToAction("Login", "Account");
+
+            var korisnik = await _db.Korisnik
+                .AsNoTracking()
+                .FirstOrDefaultAsync(k => k.Email == userEmail);
+
+            if (korisnik == null)
+                return NotFound();
+
+            if (KorisnikNemaPravoNaIzborTrenera(korisnik))
+                return RedirectToAction("Dashboard");
+
+            if (korisnik.Cilj == default)
+            {
+                TempData["Error"] = PorukaNemaCilj;
+                return RedirectToAction("Dashboard");
+            }
+
+            var treneriEmails = await DohvatiEmailoveTreneraAsync();
+            var treneri = await DohvatiKandidateTreneraAsync(treneriEmails, korisnik);
+            var brojKlijenataPoTreneru = await DohvatiBrojKlijenataPoTreneruAsync(treneri);
+            var trenerVMs = KreirajSortiranuListuTrenera(treneri, brojKlijenataPoTreneru);
+
+            if (trenerVMs.Count == 0)
+            {
+                TempData["Error"] = PorukaNemaTrenera;
+                return RedirectToAction("Dashboard");
+            }
+
+            return View(trenerVMs);
+        }
+
+        private bool KorisnikNemaPravoNaIzborTrenera(Korisnik korisnik)
+        {
+            return korisnik.IdTrenera != null
+                || User.IsInRole(UlogaAdministrator)
+                || User.IsInRole(UlogaTrener);
+        }
+
+        private async Task<HashSet<string>> DohvatiEmailoveTreneraAsync()
+        {
+            var sviIdentityKorisnici = await _userManager.Users.AsNoTracking().ToListAsync();
+            var treneriEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var identityUser in sviIdentityKorisnici)
+            {
+                if (string.IsNullOrWhiteSpace(identityUser.Email))
+                    continue;
+
+                var roles = await _userManager.GetRolesAsync(identityUser);
+                if (roles.Contains(UlogaTrener))
+                    treneriEmails.Add(identityUser.Email);
+            }
+
+            return treneriEmails;
+        }
+
+        private async Task<List<Korisnik>> DohvatiKandidateTreneraAsync(
+            HashSet<string> treneriEmails,
+            Korisnik korisnik)
+        {
+            return await _db.Korisnik
+                .AsNoTracking()
+                .Where(k => treneriEmails.Contains(k.Email) &&
+                            k.IdKorisnika != korisnik.IdKorisnika &&
+                            k.Cilj == korisnik.Cilj)
+                .ToListAsync();
+        }
+
+        private async Task<Dictionary<int, int>> DohvatiBrojKlijenataPoTreneruAsync(List<Korisnik> treneri)
+        {
+            var trenerIds = treneri.Select(t => t.IdKorisnika).ToHashSet();
+
+            return await _db.Korisnik
+                .AsNoTracking()
+                .Where(k => k.IdTrenera != null && trenerIds.Contains(k.IdTrenera.Value))
+                .GroupBy(k => k.IdTrenera!.Value)
+                .Select(g => new { TrenerId = g.Key, Broj = g.Count() })
+                .ToDictionaryAsync(x => x.TrenerId, x => x.Broj);
+        }
+
+        private static List<TrenerViewModel> KreirajSortiranuListuTrenera(
+            List<Korisnik> treneri,
+            Dictionary<int, int> brojKlijenataPoTreneru)
+        {
+            return treneri
+                .Select(t => new TrenerViewModel
+                {
+                    Trener = t,
+                    BrojKorisnika = brojKlijenataPoTreneru.GetValueOrDefault(t.IdKorisnika, 0)
+                })
+                .Where(vm => vm.BrojKorisnika < MaksimalanBrojKorisnika)
+                .OrderBy(vm => vm.BrojKorisnika)
+                .ThenBy(vm => vm.Trener.Ime)
+                .ToList();
         }
         [HttpPost]
         [Authorize]
