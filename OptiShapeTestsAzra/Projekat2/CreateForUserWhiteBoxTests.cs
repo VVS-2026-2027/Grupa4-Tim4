@@ -11,7 +11,7 @@ using System.Security.Claims;
 namespace OptiShapeTestsAzra.Projekat2
 {
     [TestClass]
-    public class CreateForUserWhiteBoxTests
+    public partial class CreateForUserWhiteBoxTests
     {
         private ApplicationDbContext _context = null!;
         private PlacanjeController _controller = null!;

@@ -253,6 +253,179 @@ namespace OptiShape.Controllers
             ViewBag.Amount = korisnik.StudentskiStatus ? 7.00 : 10.00;
             return View(placanje);
         }
+        // CODE TUNING 1
+        // Uklanjanje nepotrebnog praćenja entiteta
+        [NonAction]
+        public async Task<IActionResult> CreateForUser1(Placanje placanje)
+        {
+            var email = User.Identity?.Name;
+
+            var korisnik = await _context.Korisnik
+                .AsNoTracking()
+                .FirstOrDefaultAsync(k => k.Email == email);
+
+            if (korisnik == null)
+                return NotFound("Korisnik nije pronađen.");
+
+            placanje.IdKorisnika = korisnik.IdKorisnika;
+            placanje.PopustPrimijenjen = korisnik.StudentskiStatus;
+
+            double osnovnaCijena = 10.00;
+            double popust = 0.00;
+
+            if (korisnik.StudentskiStatus)
+            {
+                popust = osnovnaCijena * 0.30;
+            }
+
+            placanje.Iznos = osnovnaCijena - popust;
+
+            ModelState.Remove("Iznos");
+
+            if (ModelState.IsValid)
+            {
+                _context.Add(placanje);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] =
+                    "Plaćanje članarine je uspješno izvršeno.";
+
+                return RedirectToAction("Dashboard", "Home");
+            }
+
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    Console.WriteLine(
+                        $"Greška za {entry.Key}: {error.ErrorMessage}");
+                }
+            }
+
+            ViewBag.IsStudent = korisnik.StudentskiStatus;
+            ViewBag.Amount = korisnik.StudentskiStatus ? 7.00 : 10.00;
+
+            return View(placanje);
+        }
+        
+        // CODE TUNING 2
+         // Dohvatanje samo potrebnih atributa korisnika
+        [NonAction]
+        public async Task<IActionResult> CreateForUser2(Placanje placanje)
+        {
+            var email = User.Identity?.Name;
+
+            var korisnik = await _context.Korisnik
+                .AsNoTracking()
+                .Where(k => k.Email == email)
+                .Select(k => new
+                {
+                    k.IdKorisnika,
+                    k.StudentskiStatus
+                })
+                .FirstOrDefaultAsync();
+
+            if (korisnik == null)
+                return NotFound("Korisnik nije pronađen.");
+
+            placanje.IdKorisnika = korisnik.IdKorisnika;
+            placanje.PopustPrimijenjen = korisnik.StudentskiStatus;
+
+            double osnovnaCijena = 10.00;
+            double popust = 0.00;
+
+            if (korisnik.StudentskiStatus)
+            {
+                popust = osnovnaCijena * 0.30;
+            }
+
+            placanje.Iznos = osnovnaCijena - popust;
+
+            ModelState.Remove("Iznos");
+
+            if (ModelState.IsValid)
+            {
+                _context.Add(placanje);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] =
+                    "Plaćanje članarine je uspješno izvršeno.";
+
+                return RedirectToAction("Dashboard", "Home");
+            }
+
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    Console.WriteLine(
+                        $"Greška za {entry.Key}: {error.ErrorMessage}");
+                }
+            }
+
+            ViewBag.IsStudent = korisnik.StudentskiStatus;
+            ViewBag.Amount = korisnik.StudentskiStatus ? 7.00 : 10.00;
+
+            return View(placanje);
+        }
+        
+        // CODE TUNING 3
+         // Ponovna upotreba prethodno izračunate vrijednosti
+        [NonAction]
+        public async Task<IActionResult> CreateForUser3(Placanje placanje)
+        {
+            var email = User.Identity?.Name;
+
+            var korisnik = await _context.Korisnik
+                .AsNoTracking()
+                .Where(k => k.Email == email)
+                .Select(k => new
+                {
+                    k.IdKorisnika,
+                    k.StudentskiStatus
+                })
+                .FirstOrDefaultAsync();
+
+            if (korisnik == null)
+                return NotFound("Korisnik nije pronađen.");
+
+            placanje.IdKorisnika = korisnik.IdKorisnika;
+            placanje.PopustPrimijenjen = korisnik.StudentskiStatus;
+
+            double osnovnaCijena = 10.00;
+            double popust = 0.00;
+
+            if (korisnik.StudentskiStatus)
+            {
+                popust = osnovnaCijena * 0.30;
+            }
+
+            placanje.Iznos = osnovnaCijena - popust;
+
+            ModelState.Remove("Iznos");
+
+            if (ModelState.IsValid)
+            {
+                _context.Add(placanje);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] =
+                    "Plaćanje članarine je uspješno izvršeno.";
+
+                return RedirectToAction("Dashboard", "Home");
+            }
+
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    Console.WriteLine(
+                        $"Greška za {entry.Key}: {error.ErrorMessage}");
+                }
+            }
+
+            ViewBag.IsStudent = korisnik.StudentskiStatus;
+            ViewBag.Amount = placanje.Iznos;
+
+            return View(placanje);
+        }
 
         private bool PlacanjeExists(int id)
         {
