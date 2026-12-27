@@ -166,6 +166,58 @@ namespace OptiShape.Controllers
             return View(statistikeNapretka);
         }
 
+        [NonAction]
+        public async Task<IActionResult> Create1([Bind("IdZapisa,Datum,Tezina,KalorijskiUnos,IdKorisnika")] StatistikeNapretka statistikeNapretka)
+        {
+            var korisnik = await _context.Korisnik.FirstOrDefaultAsync(k => k.IdKorisnika == statistikeNapretka.IdKorisnika);
+
+            if (korisnik == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+            }
+            else
+            {
+                var visinaMetri = korisnik.Visina / 100.0;
+                if (visinaMetri > 0 && statistikeNapretka.Tezina > 0)
+                {
+                    statistikeNapretka.Bmi = Math.Round(statistikeNapretka.Tezina / (visinaMetri * visinaMetri), 2);
+
+                    if (statistikeNapretka.Bmi < 18.5)
+                        TempData["BmiKategorija"] = "Pothranjenost";
+                    else if (statistikeNapretka.Bmi < 25.0)
+                        TempData["BmiKategorija"] = "Normalna tjelesna masa";
+                    else
+                        TempData["BmiKategorija"] = "Povećana tjelesna masa";
+                }
+                else
+                {
+                    ModelState.AddModelError("IdKorisnika", "Visina ili težina korisnika nije validna.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                _context.Add(statistikeNapretka);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Statistika napretka je uspješno dodana.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            foreach (var entry in ModelState)
+            {
+                foreach (var error in entry.Value.Errors)
+                {
+                    Console.WriteLine($"Greška za {entry.Key}: {error.ErrorMessage}");
+                }
+            }
+
+            var korisnici = _context.Korisnik
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToList();
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", statistikeNapretka.IdKorisnika);
+            return View(statistikeNapretka);
+        }
+
         // GET: StatistikeNapretka/Edit/5
         [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Edit(int? id)
