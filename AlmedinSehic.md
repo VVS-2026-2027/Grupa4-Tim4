@@ -120,13 +120,26 @@ U poređenju sa početnom verzijom (`IzborTrenera1()`), primjena tri iterativne 
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | `[npr. Extract Method]` | `[npr. Stavka 4 - Preduga metoda]` | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-| **2.** | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]` | `[Uvedene konstante za koeficijente]` |
-| **3.** | `[...]` | `[...]` | `[...]` |
+| **1.** | **Extract Method** | Preduga metoda (Long Method) | Logika dohvatanja trenera, prebrojavanja klijenata i sortiranja izdvojena u zasebne metode (`DohvatiEmailoveTreneraAsync`, `DohvatiKandidateTreneraAsync`, `DohvatiBrojKlijenataPoTreneruAsync`, `KreirajSortiranuListuTrenera`). |
+| **2.** | **Replace Magic Literal** | Magični brojevi i stringovi (Magic Numbers / Strings) | Uvedene konstante `MaksimalanBrojKorisnika`, `UlogaAdministrator`, `UlogaTrener`, `PorukaNemaCilj` i `PorukaNemaTrenera`. |
+| **3.** | **Decompose Conditional** | Složeni uslovni izrazi (Complex Conditionals) | Provjera prava pristupa korisnika izdvojena u čitljivu pomoćnu metodu `KorisnikNemaPravoNaIzborTrenera(Korisnik)`. |
+| **4.** | **Eliminate Duplicate Code** | Duplicirani kod (Duplicate Code) | Uklonjeno ponavljanje stringova za uloge i `TempData["Error"]` poruka na više mjesta u kontroleru. |
+| **5.** | **Replace Loop with LINQ** | Zamjena petlje deklarativnim izrazom (Loop to LINQ) | `foreach` petlja za mapiranje i filtriranje `TrenerViewModel` objekata zamijenjena čistim LINQ upitom (`Select` → `Where` → `OrderBy` → `ThenBy` → `ToList`). |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
+| :--- | :---: | :---: | :---: |
+| **Ciklomatska kompleksnost ($V(G)$)** | `17` | `7` | **`-10`** |
+| **Broj linija koda (LOC)** | `74` | `36` | **`-38`** |
+| **Indeks održavanja (MI)** | `40` | `52` | **`+12`** |
+
+ **Screenshot finalnog stanja Code Metrics alata:**
+  `(slika)`
+
+### 4.3. Zaključak o refaktoringu
+ **Kratka analiza (maksimalno 3 rečenice):** Primjenom pet refaktoring tehnika na optimizovanu metodu `IzborTrenera4()`, glavna metoda `IzborTreneraRefaktorisano()` postala je značajno kraća, čitljivija i modularnija jer je svaka odgovornost izdvojena u zasebnu pomoćnu metodu. Ciklomatska kompleksnost je smanjena sa `17` na `7` (**-58.8%**), a broj linija koda prepolovljen sa `74` na `36` (**-51.4%**). Kao rezultat, indeks održavanja (MI) porastao je sa `40` na `52` (**+12**), čime je olakšano buduće testiranje i održavanje koda bez gubitka performansi postignutih u fazi code tuninga.
+```[cite: 6, 7]za 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
 | **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
 | **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
