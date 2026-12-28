@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "fWeGS+TOEIk=",
+  "dgSpecHash": "CALrrSm7ipg=",
   "success": true,
   "projectFilePath": "C:\\Users\\User-PC\\Desktop\\VVS projekti\\Grupa4-Tim4\\OptiShapeTestsAjlaHasanbegovic\\OptiShapeTestsAjlaHasanbegovic.csproj",
   "expectedPackageFiles": [
@@ -196,7 +196,10 @@
     "C:\\Users\\User-PC\\.nuget\\packages\\xunit.core\\2.9.3\\xunit.core.2.9.3.nupkg.sha512",
     "C:\\Users\\User-PC\\.nuget\\packages\\xunit.extensibility.core\\2.9.3\\xunit.extensibility.core.2.9.3.nupkg.sha512",
     "C:\\Users\\User-PC\\.nuget\\packages\\xunit.extensibility.execution\\2.9.3\\xunit.extensibility.execution.2.9.3.nupkg.sha512",
-    "C:\\Users\\User-PC\\.nuget\\packages\\xunit.runner.visualstudio\\3.1.4\\xunit.runner.visualstudio.3.1.4.nupkg.sha512"
+    "C:\\Users\\User-PC\\.nuget\\packages\\xunit.runner.visualstudio\\3.1.4\\xunit.runner.visualstudio.3.1.4.nupkg.sha512",
+    "C:\\Users\\User-PC\\.nuget\\packages\\microsoft.netcore.app.ref\\8.0.33\\microsoft.netcore.app.ref.8.0.33.nupkg.sha512",
+    "C:\\Users\\User-PC\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\8.0.33\\microsoft.windowsdesktop.app.ref.8.0.33.nupkg.sha512",
+    "C:\\Users\\User-PC\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\8.0.33\\microsoft.aspnetcore.app.ref.8.0.33.nupkg.sha512"
   ],
   "logs": []
 }

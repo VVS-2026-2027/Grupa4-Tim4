@@ -1,0 +1,7 @@
+Broj iteracija: 5000 x 3 kruga, prosjek (svaka iteracija = 3 scenarija: trener-uspjeh, admin-uspjeh, nevalidna visina)
+Verzija | Ukupno (ms) | ms/iter | KB/iter
+Edit1 | 2543.7 | 0.5087 | 102.32
+Edit2 | 2473.3 | 0.4947 | 102.66
+Edit3 | 3044.9 | 0.6090 | 106.71
+Edit4 | 2789.6 | 0.5579 | 100.62
+EditRefaktorisano | 2562.6 | 0.5125 | 97.45

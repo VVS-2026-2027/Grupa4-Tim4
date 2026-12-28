@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("OptiShapeTestsAnes")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+17ca379397eb0d6d9955a3b2d4bc66a620f1f9f3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d4c21078dfa912187c1eca61d29bbb611dc68cb8")]
 [assembly: System.Reflection.AssemblyProductAttribute("OptiShapeTestsAnes")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OptiShapeTestsAnes")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

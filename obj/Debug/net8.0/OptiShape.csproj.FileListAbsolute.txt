@@ -273,7 +273,6 @@ C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\bin\Debug\net8.0\runtimes\win\
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\bin\Debug\net8.0\runtimes\win\lib\net7.0\System.Security.Cryptography.ProtectedData.dll
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\bin\Debug\net8.0\runtimes\win\lib\net7.0\System.Windows.Extensions.dll
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.csproj.AssemblyReference.cache
-C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rpswa.dswa.cache.json
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.AssemblyInfoInputs.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.AssemblyInfo.cs
@@ -283,9 +282,6 @@ C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.Mvc
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.RazorAssemblyInfo.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.RazorAssemblyInfo.cs
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.sourcelink.json
-C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjimswa.dswa.cache.json
-C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
-C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\scopedcss\Views\Shared\_Layout.cshtml.rz.scp.css
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\scopedcss\bundle\OptiShape.styles.css
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\scopedcss\projectbundle\OptiShape.bundle.scp.css
@@ -293,10 +289,14 @@ C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\staticwebasse
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\staticwebassets.build.json.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\staticwebassets.development.json
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\staticwebassets.build.endpoints.json
-C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\swae.build.ex.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.csproj.Up2Date
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.dll
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\refint\OptiShape.dll
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.pdb
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\OptiShape.genruntimeconfig.cache
 C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\ref\OptiShape.dll
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjimswa.dswa.cache.json
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
+C:\Users\User-PC\Desktop\VVS projekti\Grupa4-Tim4\obj\Debug\net8.0\swae.build.ex.cache
