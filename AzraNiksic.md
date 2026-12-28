@@ -240,3 +240,253 @@ Rezultati pokrivenosti odnose se na POST metodu `CreateForUser(Placanje placanje
 Svih deset implementiranih unit testova uspješno je izvršeno, pri čemu je ostvarena potpuna pokrivenost linija i grana analizirane metode. Testiranjem su obuhvaćeni uspješni i neuspješni scenariji plaćanja, obračun studentskog popusta, nepostojeći korisnici i različiti slučajevi validacijskih grešaka. Ostvarena pokrivenost potvrđuje izvršavanje svih mjerenih grana metode, ali ne garantuje odsustvo svih mogućih grešaka u aplikaciji.
 
 ---
+## 3. Code Tuning
+
+**Git commit hash sa implementiranim optimizacijama:** `5c04c0e`
+
+Nad metodom `PlacanjeController.CreateForUser(Placanje placanje)` primijenila sam tri različite tehnike optimizacije koda. Optimizacije su primjenjivane iterativno, pri čemu svaka naredna verzija metode sadrži prethodno implementirane optimizacije.
+
+Originalna metoda je sačuvana radi poređenja rezultata i analize utjecaja pojedinačnih tehnika optimizacije na performanse i kvalitet koda.
+
+Implementirane su sljedeće verzije metode:
+
+- `CreateForUser(Placanje placanje)` – početna verzija metode.
+- `CreateForUser1(Placanje placanje)` – uklanjanje nepotrebnog praćenja entiteta.
+- `CreateForUser2(Placanje placanje)` – projekcija potrebnih atributa iz baze podataka.
+- `CreateForUser3(Placanje placanje)` – eliminacija redundantnog određivanja iznosa članarine.
+
+Optimizovanim metodama dodan je atribut `[NonAction]` kako ne bi bile izložene kao dodatne MVC akcije.
+
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja (5000 iteracija × 3 kruga)
+
+#### Tehnika 1 – Uklanjanje nepotrebnog praćenja entiteta (AsNoTracking)
+
+Entity Framework Core podrazumijevano prati promjene nad dohvaćenim entitetima. Budući da se podaci o korisniku unutar analizirane metode koriste isključivo za čitanje, dodala sam metodu `AsNoTracking()` kako bih smanjila troškove praćenja entiteta i količinu alocirane memorije.
+
+**Prije optimizacije:**
+
+```csharp
+var korisnik = await _context.Korisnik
+    .FirstOrDefaultAsync(k => k.Email == email);
+```
+
+**Nakon optimizacije – CreateForUser1:**
+
+```csharp
+var korisnik = await _context.Korisnik
+    .AsNoTracking()
+    .FirstOrDefaultAsync(k => k.Email == email);
+```
+
+Ovom izmjenom eliminisano je nepotrebno praćenje promjena nad objektom korisnika, dok je zadržana postojeća funkcionalnost metode.
+
+#### Tehnika 2 – Projekcija podataka i eliminacija nepotrebnog dohvatanja atributa
+
+U prethodnoj verziji metode dohvaćan je kompletan objekat korisnika, iako su za izvršavanje metode potrebni samo identifikator korisnika i informacija o studentskom statusu.
+
+Korištenjem LINQ metode `Select()` ograničila sam rezultat upita na potrebne atribute.
+
+**Prije optimizacije:**
+
+```csharp
+var korisnik = await _context.Korisnik
+    .AsNoTracking()
+    .FirstOrDefaultAsync(k => k.Email == email);
+```
+
+**Nakon optimizacije – CreateForUser2:**
+
+```csharp
+var korisnik = await _context.Korisnik
+    .AsNoTracking()
+    .Where(k => k.Email == email)
+    .Select(k => new
+    {
+        k.IdKorisnika,
+        k.StudentskiStatus
+    })
+    .FirstOrDefaultAsync();
+```
+
+Cilj ove optimizacije bio je smanjiti količinu podataka potrebnih za izvršavanje metode i izbjeći materijalizaciju kompletnog objekta korisnika.
+
+#### Tehnika 3 – Eliminacija redundantnog određivanja vrijednosti
+
+U prethodnim verzijama metode iznos članarine ponovo se određivao korištenjem ternarnog operatora prilikom prikazivanja nevalidnog modela, iako je njegova vrijednost već bila izračunata i pohranjena u atributu `placanje.Iznos`.
+
+**Prije optimizacije:**
+
+```csharp
+ViewBag.IsStudent = korisnik.StudentskiStatus;
+ViewBag.Amount = korisnik.StudentskiStatus ? 7.00 : 10.00;
+```
+
+**Nakon optimizacije – CreateForUser3:**
+
+```csharp
+ViewBag.IsStudent = korisnik.StudentskiStatus;
+ViewBag.Amount = placanje.Iznos;
+```
+
+Ponovnom upotrebom već izračunate vrijednosti uklonjena je dodatna tačka odlučivanja, smanjena ciklomatska kompleksnost i eliminisana mogućnost nedosljednosti između obračunatog i prikazanog iznosa članarine.
+
+#### Metodologija mjerenja performansi
+
+Mjerenje performansi implementirala sam u fajlu `OptiShapeTestsAzra/Projekat2/CreateForUserBenchmark.cs`, unutar metode `Benchmark_CreateForUser()`.
+
+Za mjerenje vremena izvršavanja korištena je klasa `Stopwatch` iz biblioteke `System.Diagnostics`, dok je za mjerenje alocirane memorije korištena metoda `GC.GetTotalAllocatedBytes(true)`.
+
+Mjerenja su izvršena u Release konfiguraciji uz korištenje Entity Framework Core InMemory baze podataka.
+
+| Parametar | Vrijednost |
+| :--- | :---: |
+| Konfiguracija | Release |
+| Framework | .NET 8.0 |
+| Baza podataka | EF Core InMemory |
+| Broj verzija metode | 4 |
+| Broj iteracija po krugu | 5000 |
+| Broj krugova | 3 |
+| Broj scenarija | 2 |
+| Broj poziva za zagrijavanje po verziji i scenariju | 100 |
+| Ukupan broj mjerenih poziva | 120000 |
+| Jedinica vremena | ms |
+| Jedinica alocirane memorije | KB |
+
+Prije početka mjerenja izvršila sam zagrijavanje svih verzija metode kroz 100 poziva po verziji i scenariju. Redoslijed izvršavanja metoda rotiran je između krugova radi smanjenja utjecaja redoslijeda na rezultate mjerenja.
+
+Prije mjerenja svake verzije u pojedinačnom krugu izvršeno je eksplicitno pokretanje Garbage Collectora. Priprema ulaznih podataka, provjera ispravnosti rezultata i uklanjanje testnih zapisa iz baze izvršavani su izvan mjerenog dijela koda.
+
+Mjerenja su obuhvatila dva scenarija za korisnika sa studentskim statusom:
+
+- **Validan model** – uspješan obračun članarine, evidentiranje plaćanja u bazi podataka i preusmjeravanje korisnika.
+- **Nevalidan model** – obrada validacijske greške i ponovno prikazivanje forme za plaćanje.
+
+Drugi scenario uključen je zbog toga što se treća tehnika optimizacije izvršava isključivo prilikom obrade nevalidnog modela.
+
+Tokom mjerenja provjeravana je ispravnost obračunatog iznosa članarine, primjena studentskog popusta i odgovarajući tip povratnog rezultata metode.
+
+#### Rezultati mjerenja – validan model
+
+**Vrijeme izvršavanja (ms):**
+
+| Verzija metode | Krug 1 | Krug 2 | Krug 3 | Prosjek |
+| :--- | ---: | ---: | ---: | ---: |
+| Original | 917,60 | 165,69 | 135,26 | **406,18** |
+| CreateForUser1 | 634,18 | 100,41 | 88,28 | **274,29** |
+| CreateForUser2 | 625,68 | 148,33 | 136,39 | **303,47** |
+| CreateForUser3 | 275,94 | 143,90 | 133,51 | **184,45** |
+
+**Alocirana memorija (KB):**
+
+| Verzija metode | Krug 1 | Krug 2 | Krug 3 | Prosjek |
+| :--- | ---: | ---: | ---: | ---: |
+| Original | 67819,70 | 67540,42 | 67540,42 | **67633,51** |
+| CreateForUser1 | 56915,84 | 56681,47 | 56681,47 | **56759,59** |
+| CreateForUser2 | 72773,86 | 72540,42 | 72540,42 | **72618,23** |
+| CreateForUser3 | 72658,78 | 72540,42 | 72540,42 | **72579,88** |
+
+#### Rezultati mjerenja – nevalidan model
+
+**Vrijeme izvršavanja (ms):**
+
+| Verzija metode | Krug 1 | Krug 2 | Krug 3 | Prosjek |
+| :--- | ---: | ---: | ---: | ---: |
+| Original | 63,40 | 57,12 | 61,22 | **60,58** |
+| CreateForUser1 | 56,95 | 52,54 | 51,13 | **53,54** |
+| CreateForUser2 | 89,09 | 86,77 | 94,97 | **90,27** |
+| CreateForUser3 | 89,42 | 85,29 | 88,27 | **87,66** |
+
+**Alocirana memorija (KB):**
+
+| Verzija metode | Krug 1 | Krug 2 | Krug 3 | Prosjek |
+| :--- | ---: | ---: | ---: | ---: |
+| Original | 39884,17 | 39884,17 | 39884,17 | **39884,17** |
+| CreateForUser1 | 35899,80 | 35899,80 | 35899,80 | **35899,80** |
+| CreateForUser2 | 51759,17 | 51759,17 | 51759,17 | **51759,17** |
+| CreateForUser3 | 51759,17 | 51759,17 | 51759,17 | **51759,17** |
+
+Prikazane prosječne vrijednosti predstavljaju aritmetičku sredinu tri kruga od po 5000 izvršavanja. Vrijeme i alocirana memorija odnose se na ukupno 5000 izvršavanja unutar jednog kruga.
+
+**Dokaz izvršenih mjerenja:**
+
+![Benchmark rezultati prvi dio](dodatak_izvjestaju/AzraNiksic/benchmark1.png)
+
+![Benchmark rezultati drugi dio](dodatak_izvjestaju/AzraNiksic/benchmark2.png)
+
+#### Poređenje Code Metrics rezultata prije i nakon optimizacija
+
+Nakon implementacije svake tehnike optimizacije izvršila sam analizu kvaliteta koda korištenjem Visual Studio Code Metrics alata.
+
+| Metrika | Original | CreateForUser1 | CreateForUser2 | CreateForUser3 |
+| :--- | :---: | :---: | :---: | :---: |
+| Maintainability Index | 47 | 49 | 48 | 48 |
+| Cyclomatic Complexity | 8 | 8 | 8 | 7 |
+| Class Coupling | 29 | 25 | 26 | 26 |
+| Lines of Source Code | 52 | 53 | 59 | 59 |
+| Lines of Executable Code | 27 | 24 | 25 | 25 |
+
+**Screenshot Code Metrics alata nakon optimizacija:**
+
+![Code Metrics tuning](dodatak_izvjestaju/AzraNiksic/code_metrics_tuning.png)
+
+### 3.2. Diskusija rezultata
+
+#### Prva optimizacija – AsNoTracking
+
+Primjenom prve tehnike optimizacije ostvareno je poboljšanje vremena izvršavanja i smanjenje alocirane memorije u oba analizirana scenarija.
+
+Kod validnog modela prosječno vrijeme izvršavanja smanjeno je sa 406,18 ms na 274,29 ms, što predstavlja smanjenje od približno 32,47%. Alocirana memorija smanjena je sa 67633,51 KB na 56759,59 KB, odnosno za približno 16,08%.
+
+Kod nevalidnog modela vrijeme izvršavanja smanjeno je za približno 11,62%, dok je alocirana memorija smanjena za približno 9,99%.
+
+Indeks održavanja povećan je sa 47 na 49, ciklomatska kompleksnost ostala je 8, dok je Class Coupling smanjen sa 29 na 25. Ova tehnika ostvarila je najmanju potrošnju memorije u oba scenarija i najveći indeks održavanja među analiziranim verzijama.
+
+#### Druga optimizacija – projekcija podataka
+
+Primjena projekcije podataka dovela je do povećanja vremena izvršavanja i alocirane memorije u odnosu na prethodnu verziju metode u oba analizirana scenarija.
+
+Kod validnog modela prosječno vrijeme izvršavanja iznosilo je 303,47 ms, dok je alocirana memorija iznosila 72618,23 KB. Kod nevalidnog modela zabilježeno je prosječno vrijeme izvršavanja od 90,27 ms i alocirana memorija od 51759,17 KB.
+
+Jedan od mogućih razloga za ovakve rezultate jeste korištenje InMemory baze podataka, kod koje prednosti smanjenja količine podataka prenesenih iz relacijske baze ne dolaze do izražaja, dok obrada dodatne LINQ projekcije može uvesti dodatne troškove.
+
+Ciklomatska kompleksnost ostala je 8, dok je indeks održavanja smanjen sa 49 na 48 u odnosu na prethodnu verziju. Broj linija izvornog koda povećan je sa 53 na 59 zbog složenije strukture LINQ upita.
+
+#### Treća optimizacija – eliminacija redundantnog određivanja iznosa
+
+Treća verzija metode ostvarila je najniže prosječno vrijeme izvršavanja kod validnog modela, koje iznosi 184,45 ms. Međutim, budući da se izmijenjeni dio koda izvršava isključivo kod nevalidnog modela, ovo smanjenje vremena ne može se direktno pripisati trećoj optimizaciji.
+
+Kod nevalidnog modela vrijeme izvršavanja smanjeno je sa 90,27 ms na 87,66 ms, što predstavlja smanjenje od približno 2,89% u odnosu na prethodnu verziju. Alocirana memorija ostala je nepromijenjena i iznosi 51759,17 KB.
+
+Uklanjanjem ternarnog operatora eliminisana je jedna tačka odlučivanja, čime je ciklomatska kompleksnost smanjena sa 8 na 7. Indeks održavanja ostao je 48, dok je broj izvršnih linija koda ostao 25.
+
+#### Poređenje početne i završne verzije metode
+
+| Metrika | Prije code tuninga | Nakon code tuninga | Promjena |
+| :--- | ---: | ---: | ---: |
+| Maintainability Index | 47 | 48 | +1 |
+| Cyclomatic Complexity | 8 | 7 | -1 |
+| Class Coupling | 29 | 26 | -3 |
+| Lines of Source Code | 52 | 59 | +7 |
+| Lines of Executable Code | 27 | 25 | -2 |
+| Vrijeme – validan model (ms) | 406,18 | 184,45 | -221,73 |
+| Memorija – validan model (KB) | 67633,51 | 72579,88 | +4946,37 |
+| Vrijeme – nevalidan model (ms) | 60,58 | 87,66 | +27,08 |
+| Memorija – nevalidan model (KB) | 39884,17 | 51759,17 | +11875,00 |
+
+#### Ograničenja mjerenja
+
+U prvom krugu mjerenja validnog modela zabilježena su znatno veća vremena izvršavanja u odnosu na naredne krugove. Na rezultate su mogli utjecati JIT kompilacija, dodatna inicijalizacija komponenti i trenutno opterećenje sistema, zbog čega prosječne vrijednosti treba interpretirati oprezno.
+
+Mjerenje alocirane memorije korištenjem metode `GC.GetTotalAllocatedBytes(true)` obuhvata alokacije cijelog procesa tokom mjerenog intervala, pa dobijene vrijednosti predstavljaju približnu procjenu memorijskih alokacija analiziranih metoda.
+
+Korištenje InMemory baze podataka također ograničava mogućnost direktnog prenošenja rezultata na produkcijsko okruženje sa stvarnom relacijskom bazom podataka.
+
+#### Zaključak
+
+Na osnovu izvršenih mjerenja zaključila sam da je prva tehnika optimizacije ostvarila najdosljednije poboljšanje performansi u oba analizirana scenarija, uz najmanju količinu alocirane memorije i najveći indeks održavanja.
+
+Druga tehnika optimizacije pokazala je da smanjenje količine dohvaćenih podataka ne mora nužno rezultirati boljim performansama u svakom testnom okruženju.
+
+Treća verzija metode ostvarila je najmanju ciklomatsku kompleksnost i eliminisala redundantno određivanje iznosa članarine. Ovu verziju odabrala sam kao polaznu osnovu za narednu fazu refaktoringa, s ciljem dodatnog poboljšanja čitljivosti, modularnosti i održavanja koda.
+
+---
