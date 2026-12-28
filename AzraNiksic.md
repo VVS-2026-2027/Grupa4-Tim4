@@ -490,3 +490,114 @@ Druga tehnika optimizacije pokazala je da smanjenje količine dohvaćenih podata
 Treća verzija metode ostvarila je najmanju ciklomatsku kompleksnost i eliminisala redundantno određivanje iznosa članarine. Ovu verziju odabrala sam kao polaznu osnovu za narednu fazu refaktoringa, s ciljem dodatnog poboljšanja čitljivosti, modularnosti i održavanja koda.
 
 ---
+## 4. Refaktoring
+
+**Finalni Git commit hash (nakon refaktoringa):** `140aee1f`
+
+Refaktoring sam izvršila nad metodom `CreateForUser3(Placanje placanje)`, koja predstavlja posljednju verziju metode nakon primjene svih tehnika code tuninga.
+
+Cilj refaktoringa bio je poboljšati čitljivost, modularnost i održavanje koda uz očuvanje postojeće funkcionalnosti metode.
+
+Rezultat refaktoringa je metoda `CreateForUserRefaktorisano(Placanje placanje)` sa šest pomoćnih metoda unutar klase `PlacanjeController`.
+
+### 4.1. Pregled refaktoring koraka po checklisti
+
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu | Utjecaj na metrike glavne metode |
+| :---: | :--- | :--- | :--- | :--- |
+| **1.** | **Extract Method** | Metoda je preduga i obavlja više različitih odgovornosti (Long Method) | Izdvojene su pomoćne metode za dohvatanje korisnika, pripremu plaćanja, obračun članarine, spremanje podataka i obradu grešaka. | V(G) ↓, LOC ↓, MI ↑ |
+| **2.** | **Replace Magic Literal** | Magični brojevi i ponovljeni literali | Uvedene su konstante `OsnovnaCijenaClanarine`, `StopaStudentskogPopusta`, `PorukaKorisnikNePostoji` i `PorukaUspjesnogPlacanja`. | V(G) bez promjene, poboljšana čitljivost i održavanje. |
+| **3.** | **Replace Conditional with Guard Clauses** | Pojednostavljivanje uslovne logike | Uveden je rani povratak za nevalidan model korištenjem `if (!ModelState.IsValid)`. | Jednostavniji kontrolni tok i manja dubina ugniježđivanja. |
+| **4.** | **Replace Anonymous Type with Named Type** | Neimenovane strukture podataka | Anonimni tip zamijenjen je imenovanim tipom `record PodaciZaPlacanje`. | V(G) bez promjene, poboljšana čitljivost i tipizacija. |
+| **5.** | **Replace Loop with Pipeline** | Petlje koje se mogu pojednostaviti deklarativnim izrazima | Dvije ugniježđene `foreach` petlje zamijenjene su LINQ metodom `SelectMany()` i jednom petljom unutar pomoćne metode. | V(G) glavne metode smanjen uklanjanjem dvije petlje, LOC ↓. |
+| **6.** | **Replace String Literal with nameof** | Korištenje fiksnih tekstualnih vrijednosti | Izraz `ModelState.Remove("Iznos")` zamijenjen je izrazom `ModelState.Remove(nameof(Placanje.Iznos))`. | V(G) bez promjene, jednostavnije održavanje koda. |
+
+#### Pregled izdvojenih pomoćnih metoda
+
+| Naziv metode | Odgovornost |
+| :--- | :--- |
+| `DohvatiPodatkeZaPlacanjeAsync()` | Dohvatanje potrebnih podataka o prijavljenom korisniku. |
+| `PripremiPlacanje()` | Postavljanje identifikatora korisnika, statusa popusta i iznosa članarine. |
+| `IzracunajIznosClanarine()` | Obračun konačnog iznosa članarine na osnovu studentskog statusa. |
+| `SacuvajPlacanjeAsync()` | Spremanje plaćanja u bazu podataka i preusmjeravanje korisnika. |
+| `PrikaziNevalidnoPlacanje()` | Priprema podataka i prikaz forme u slučaju nevalidnog modela. |
+| `EvidentirajGreskePlacanja()` | Obrada i evidentiranje validacijskih grešaka. |
+
+#### Izgled glavne metode nakon refaktoringa
+
+```csharp
+[NonAction]
+public async Task<IActionResult> CreateForUserRefaktorisano(
+    Placanje placanje)
+{
+    var korisnik = await DohvatiPodatkeZaPlacanjeAsync();
+
+    if (korisnik == null)
+        return NotFound(PorukaKorisnikNePostoji);
+
+    PripremiPlacanje(placanje, korisnik);
+
+    ModelState.Remove(nameof(Placanje.Iznos));
+
+    if (!ModelState.IsValid)
+        return PrikaziNevalidnoPlacanje(placanje);
+
+    return await SacuvajPlacanjeAsync(placanje);
+}
+```
+
+### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
+
+Refaktorisana metoda sadrži dvije tačke odlučivanja:
+
+1. `if (korisnik == null)` – provjera postojanja korisnika.
+2. `if (!ModelState.IsValid)` – provjera validnosti modela.
+
+Ručni proračun McCabe metrike:
+
+**V(G) = broj tačaka odlučivanja + 1**
+
+**V(G) = 2 + 1 = 3**
+
+Dobijena vrijednost odgovara rezultatu Visual Studio Code Metrics alata.
+
+| Metrika (Code Metrics) | Poslije Code Tuninga (`CreateForUser3`) | Poslije Refaktoringa (`CreateForUserRefaktorisano`) | Promjena (Δ) |
+| :--- | :---: | :---: | :---: |
+| Maintainability Index | 48 | 66 | +18 |
+| Cyclomatic Complexity | 7 | 3 | -4 |
+| Class Coupling | 26 | 7 | -19 |
+| Lines of Source Code | 59 | 19 | -40 |
+| Lines of Executable Code | 25 | 7 | -18 |
+
+**Screenshot Code Metrics alata nakon refaktoringa:**
+
+![Code Metrics nakon refaktoringa](dodatak_izvjestaju/AzraNiksic/code_metrics_poslije.png)
+
+#### Analiza promjena metrika
+
+- **Maintainability Index:** Povećan je sa 48 na 66, odnosno za 18 bodova, što ukazuje na poboljšanje održavanja glavne metode.
+- **Cyclomatic Complexity:** Smanjena je sa 7 na 3, što predstavlja smanjenje od približno 57,14%. Dio odluka premješten je u pomoćne metode.
+- **Class Coupling:** Smanjen je sa 26 na 7, odnosno za približno 73,08%. Smanjena je direktna zavisnost glavne metode od drugih tipova.
+- **Lines of Source Code:** Broj linija izvornog koda smanjen je sa 59 na 19, odnosno za približno 67,80%.
+- **Lines of Executable Code:** Broj izvršnih linija koda smanjen je sa 25 na 7, što predstavlja smanjenje od 72%.
+
+Navedena poboljšanja odnose se na glavnu analiziranu metodu. Dio kompleksnosti i linija koda raspoređen je između pomoćnih metoda, zbog čega smanjenje metrika glavne metode ne podrazumijeva jednako smanjenje ukupne kompleksnosti kontrolera.
+
+### 4.3. Zaključak o refaktoringu
+
+Primjenom šest tehnika refaktoringa unaprijedila sam strukturu, čitljivost i mogućnost održavanja analizirane metode. Izdvajanjem pojedinačnih odgovornosti u pomoćne metode postignuta je jasnija organizacija poslovne logike i omogućeno jednostavnije buduće proširivanje funkcionalnosti.
+
+Najznačajnija poboljšanja ostvarena su povećanjem indeksa održavanja sa 48 na 66 i smanjenjem ciklomatske kompleksnosti sa 7 na 3. Smanjen je i broj direktnih zavisnosti glavne metode od drugih tipova, kao i broj izvršnih linija koda.
+
+#### Završno poređenje svih verzija metode
+
+| Metrika | Original | Tuning 1 | Tuning 2 | Tuning 3 | Refaktoring |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Maintainability Index | 47 | 49 | 48 | 48 | **66** |
+| Cyclomatic Complexity | 8 | 8 | 8 | 7 | **3** |
+| Class Coupling | 29 | 25 | 26 | 26 | **7** |
+| Lines of Source Code | 52 | 53 | 59 | 59 | **19** |
+| Lines of Executable Code | 27 | 24 | 25 | 25 | **7** |
+
+Poređenjem svih verzija može se zaključiti da je prva tehnika code tuninga ostvarila najdosljednije poboljšanje izmjerenih performansi, dok je refaktoring ostvario najveće poboljšanje statičkih metrika glavne metode.
+
+---
