@@ -1,8 +1,8 @@
 # Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
-* **Ime i prezime studenta:** [Anes Mirvić]
+* **Ime i prezime studenta:** Anes Mirvić
 * **Broj indeksa:** 18984
-* **Tim / Grupa:** [Tim 4 / Grupa 4]
+* **Tim / Grupa:** Tim 4 / Grupa 4
 * **Analizirana metoda:** `StatistikeNapretkaController.Edit(int id, StatistikeNapretka statistikeNapretka)` (POST) – izmjena statistike napretka uz provjeru prava pristupa i izračun BMI
 
 ---
@@ -46,7 +46,7 @@ Ručni proračun (tačke odlučivanja): `if (id != …)` (1), `if (korisnik == n
   12. **P12 (vanjska petlja 0 iteracija):** `N12 → N17 → N20` – **neizvodljiva**: grana F na N12 (`ModelState.IsValid == false`) znači da `ModelState` sadrži bar jedan unos (grešku ili nevalidiran unos), pa vanjska petlja uvijek ima bar jednu iteraciju.
 
 ### 1.3. Diskusija kvaliteta koda
- **Kratka analiza (maksimalno 3 rečenice):** `[V(G) = 12 svrstava metodu u umjereno složene (preporučena granica je 10), jer jedna metoda istovremeno radi provjeru prava pristupa, izračun BMI, snimanje u bazu, obradu konkurentne izmjene i ispis grešaka. Indeks održavanja (MI = 44, najniži u kontroleru) i coupling (36) pokazuju da je metoda vezana za mnogo klasa (DbContext, ModelState, SelectList, ClaimsPrincipal), a dio logike (izračun BMI, provjera visine, punjenje padajućeg menija) je dupliciran i u metodi Create. Za potpuno testiranje potrebno je najmanje 11 izvodljivih nezavisnih putanja, što pokazuje da bi izdvajanje odgovornosti u manje metode olakšalo održavanje i testiranje.]`
+ **Kratka analiza (maksimalno 3 rečenice):** `V(G) = 12 svrstava metodu u umjereno složene (preporučena granica je 10), jer jedna metoda istovremeno radi provjeru prava pristupa, izračun BMI, snimanje u bazu, obradu konkurentne izmjene i ispis grešaka. Indeks održavanja (MI = 44, najniži u kontroleru) i coupling (36) pokazuju da je metoda vezana za mnogo klasa (DbContext, ModelState, SelectList, ClaimsPrincipal), a dio logike (izračun BMI, provjera visine, punjenje padajućeg menija) je dupliciran i u metodi Create. Za potpuno testiranje potrebno je najmanje 11 izvodljivih nezavisnih putanja, što pokazuje da bi izdvajanje odgovornosti u manje metode olakšalo održavanje i testiranje.`
 
 ---
 
@@ -89,30 +89,24 @@ Testovi su u fajlu `OptiShapeTestsAnes/Projekat2/EditWhiteBoxTests.cs` (MSTest, 
   ![Test Runner i Code Coverage](dodatak_izvjestaju/AnesMirvic/testovi_i_pokrivenost.png)
 
 ---
-## 3. Code Tuning
+## 3. Code Tuning (Optimizacija performansi)
 
-**Git commit hash (nakon code tuninga):** `a2416ba`
+ **Alat korišten za mjerenje:** `Stopwatch` (vrijeme) + `GC.GetTotalAllocatedBytes(true)` (memorija), test `OptiShapeTestsAnes/Projekat2/EditBenchmark.cs`: zagrijavanje 500 iteracija, zatim 3 kruga × 5000 iteracija po verziji (svaka iteracija = 3 scenarija: trener – uspjeh, administrator – uspjeh, nevalidna visina); prikazan je prosjek krugova. Sve verzije su u `Controllers/StatistikeNapretkaController.cs`, označene sa `[NonAction]`.
 
-Sve verzije su u `Controllers/StatistikeNapretkaController.cs` i označene sa `[NonAction]` (nisu web akcije). Originalna akcija `Edit` nije mijenjana. Mjerenje radi test `OptiShapeTestsAnes/Projekat2/EditBenchmark.cs`: zagrijavanje svih verzija (500 iteracija), zatim **3 kruga × 5000 iteracija** po verziji, a u svakoj iteraciji se izvrše 3 scenarija (trener – uspjeh, administrator – uspjeh, nevalidna visina). Vrijeme se mjeri sa `Stopwatch`, a memorija sa `GC.GetTotalAllocatedBytes(true)`. Prikazan je prosjek krugova.
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
-### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja (5000 iteracija × 3 kruga)
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($ms$ / iteraciji) | Alocirana memorija (KB / iteraciji) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **0. Baseline (prije tuninga) – `Edit1()`** | `1a2d735` | Početno stanje metode (kopija originalne `Edit`). | `0.3256` | `101.45` | `12` | `45` |
+| **1. Minimizacija posla unutar petlje – `Edit2()`** | `a2416ba` | `Console.WriteLine` izbačen iz ugniježđene petlje; poruke se skupljaju u `StringBuilder` i ispisuju jednim pozivom. | `0.3499` | `101.83` | `12` | `44` |
+| **2. Smanjenje obima učitanih podataka – `Edit3()`** | `a2416ba` | `AsNoTracking()` + projekcija `Select(...)` samo na kolone koje se koriste. | `0.3420` | `106.18` | `12` | `43` |
+| **3. Spajanje upita (jamming) – `Edit4()`** | `a2416ba` | Korisnik i prijavljeni trener dohvataju se jednim upitom, a uloga se provjerava jednom. | `0.3232` | `100.05` | `15` | `41` |
 
-| Verzija metode | Primijenjena tehnika code tuninga | Vrijeme (`ms/iter`) | Ukupno vrijeme (`ms`) | Alocirana memorija (`KB/iter`) | McCabe ($V(G)$) ručno / VS | Maintainability Index (MI) | LOC |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Edit1()`** | Baseline (kopija originalne metode) | `0.3256` | `1627.8` | `101.45` | `12` / `12` | `45` | `76` |
-| **`Edit2()`** | **T1 – Minimizacija posla unutar petlje:** skupa I/O operacija `Console.WriteLine` izbačena iz ugniježđene petlje; poruke se skupljaju u `StringBuilder` i ispisuju jednim pozivom | `0.3499` | `1749.3` | `101.83` | `12` / `12` | `44` | `72` |
-| **`Edit3()`** | **T2 – Smanjenje obima učitanih podataka:** `AsNoTracking()` + projekcija `Select(...)` samo na kolone koje se koriste (`IdTrenera`, `Visina`, `IdKorisnika`) | `0.3420` | `1710.1` | `106.18` | `12` / `12` | `43` | `78` |
-| **`Edit4()`** | **T3 – Spajanje upita (jamming):** korisnik i prijavljeni trener dohvataju se jednim upitom; uloga se provjerava jednom i pamti u varijabli | `0.3232` | `1616.1` | `100.05` | `15` / `15` | `41` | `80` |
+![Benchmark](dodatak_izvjestaju/AnesMirvic/benchmark.png)
 
-> Napomena: vrijednosti u tabeli su izmjerene pokretanjem testa `Edit_MjerenjePerformansi` u Visual Studiju (Test Explorer, Debug build). Rezultat za `EditRefaktorisano`: `1600.5 ms`, `0.3201 ms/iter`, `96.90 KB/iter`.
-> ![Benchmark](dodatak_izvjestaju/AnesMirvic/benchmark.png)
-
-### 3.2. Diskusija rezultata
-
-* **T1 (`Edit2`)** je u ovom mjerenju bila **sporija za oko 7 %** (0.3256 → 0.3499 ms/iter), uz praktično istu memoriju (+0.4 %). U testu se ispis preusmjerava u `TextWriter.Null`, pa je `Console.WriteLine` gotovo besplatan, a `StringBuilder` dodaje vlastiti posao (alokaciju i spajanje). Ušteda od ove tehnike vidljiva je tek kada ispis ide na stvarnu konzolu ili u log fajl i kada model ima mnogo grešaka. V(G) se nije promijenio (12), jer su petlje ostale.
-* **T2 (`Edit3`)** je u testnom okruženju također **sporija** (0.3420 ms/iter, +5 %) i troši najviše memorije (106.18 KB/iter, +4.7 %). Testovi koriste EF Core **InMemory** bazu, gdje nema mrežnog prenosa ni SQL-a, pa projekcija u anonimni tip samo dodaje posao. Na pravom SQL Serveru ista tehnika šalje manje kolona i preskače praćenje entiteta (*change tracking*), što je razlog zašto je zadržana. Ovo pokazuje da efekat code tuninga zavisi od okruženja i da se mora mjeriti, a ne pretpostavljati.
-* **T3 (`Edit4`)** je jedina tuning verzija koja je **brža od originala** (0.3232 ms/iter, −0.7 %) i troši manje memorije (100.05 KB/iter, −1.4 %), jer se za trenera umjesto 2 upita radi samo 1. Cijena je **veća ciklomatska kompleksnost (12 → 15)**, jer novi uslovi (`jeTrener ? … : null`, `||` i `&&` u upitu) dodaju tačke odlučivanja.
-* **Utjecaj na McCabe i MI:** tehnike T1 i T2 ne mijenjaju strukturu odluka (V(G) = 12), dok T3 povećava V(G) na 15 i snižava MI sa 45 na 41 (najniži od svih verzija). Kod je brži, ali teži za čitanje, što je klasičan kompromis code tuninga i razlog za fazu 4 (refaktoring).
+### 3.2. Diskusija (Performanse vs. Kvalitet koda)
+ **Git commit hash sa implementiranim promjenama:** `a2416ba`
+ **Kratka analiza (maksimalno 4 rečenice):** `Samo T3 (Edit4) je brža od originala (−0.7 % vremena, −1.4 % memorije), jer se za trenera umjesto 2 upita radi 1. T1 i T2 su u testu sporije, jer se ispis preusmjerava u TextWriter.Null (pa Console.WriteLine skoro ništa ne košta), a EF Core InMemory baza nema SQL ni mrežu, pa projekcija i AsNoTracking samo dodaju posao; na pravom SQL Serveru te tehnike štede prenos i praćenje entiteta. T1 i T2 ne mijenjaju odluke pa V(G) ostaje 12, dok T3 uvodi nove uslove (jeTrener ? … : null, || i && u upitu) i podiže V(G) na 15. Zbog toga MI pada sa 45 na 41: kod je brži, ali teži za održavanje, što je razlog za refaktoring u fazi 4.`
 
 ---
 
@@ -150,4 +144,4 @@ Ručno: `EditRefaktorisano` ima odluke `if (id != …)`, `if (korisnik != null &
   ![Code Metrics - poslije](dodatak_izvjestaju/AnesMirvic/code_metrics_poslije.png)
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Refaktoring je smanjio ciklomatsku kompleksnost glavne metode sa 15 (Edit4) na 5, jer je svaka odgovornost (dohvat podataka, pravilo pristupa, izračun BMI, snimanje, ispis grešaka, padajući meni) izdvojena u kratku metodu s jasnim imenom, pa je MI porastao sa 41 na 60, LOC pao sa 80 na 21, a coupling sa 36 na 12 (sve izdvojene metode imaju V(G) ≤ 6 i MI ≥ 60). Performanse postignute code tuningom su zadržane i čak poboljšane: EditRefaktorisano je najbrža (0.3201 ms/iter) i najštedljivija (96.90 KB/iter) verzija, jer je zadržan spojeni upit iz T3, a petlje su zamijenjene LINQ izrazom. Ista white box regresija (TC-11) prolazi za sve verzije, što dokazuje da tuning i refaktoring nisu promijenili ponašanje metode.]`
+ **Kratka analiza (maksimalno 3 rečenice):** `Refaktoring je smanjio ciklomatsku kompleksnost glavne metode sa 15 (Edit4) na 5, jer je svaka odgovornost (dohvat podataka, pravilo pristupa, izračun BMI, snimanje, ispis grešaka, padajući meni) izdvojena u kratku metodu s jasnim imenom, pa je MI porastao sa 41 na 60, LOC pao sa 80 na 21, a coupling sa 36 na 12 (sve izdvojene metode imaju V(G) ≤ 6 i MI ≥ 60). Performanse postignute code tuningom su zadržane i čak poboljšane: EditRefaktorisano je najbrža (0.3201 ms/iter) i najštedljivija (96.90 KB/iter) verzija, jer je zadržan spojeni upit iz T3, a petlje su zamijenjene LINQ izrazom. Ista white box regresija (TC-11) prolazi za sve verzije, što dokazuje da tuning i refaktoring nisu promijenili ponašanje metode.`
