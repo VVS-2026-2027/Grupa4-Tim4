@@ -427,6 +427,128 @@ namespace OptiShape.Controllers
             return View(placanje);
         }
 
+        // =====================================================
+        // REFAKTORING METODE CreateForUser3
+        // =====================================================
+
+        // Replace Magic Literal
+        private const double OsnovnaCijenaClanarine = 10.00;
+        private const double StopaStudentskogPopusta = 0.30;
+
+        private const string PorukaKorisnikNePostoji =
+            "Korisnik nije pronađen.";
+
+        private const string PorukaUspjesnogPlacanja =
+            "Plaćanje članarine je uspješno izvršeno.";
+
+        // Replace Anonymous Type with Named Type
+        private sealed record PodaciZaPlacanje(
+            int IdKorisnika,
+            bool StudentskiStatus
+        );
+
+        // Glavna refaktorisana metoda
+        [NonAction]
+        public async Task<IActionResult> CreateForUserRefaktorisano(
+            Placanje placanje)
+        {
+            var korisnik = await DohvatiPodatkeZaPlacanjeAsync();
+
+            if (korisnik == null)
+                return NotFound(PorukaKorisnikNePostoji);
+
+            PripremiPlacanje(placanje, korisnik);
+
+            ModelState.Remove(nameof(Placanje.Iznos));
+
+            if (!ModelState.IsValid)
+                return PrikaziNevalidnoPlacanje(placanje);
+
+            return await SacuvajPlacanjeAsync(placanje);
+        }
+
+        // Extract Method
+        // Dohvatanje potrebnih podataka o korisniku
+        private async Task<PodaciZaPlacanje?>
+            DohvatiPodatkeZaPlacanjeAsync()
+        {
+            var email = User.Identity?.Name;
+
+            return await _context.Korisnik
+                .AsNoTracking()
+                .Where(k => k.Email == email)
+                .Select(k => new PodaciZaPlacanje(
+                    k.IdKorisnika,
+                    k.StudentskiStatus))
+                .FirstOrDefaultAsync();
+        }
+
+        // Extract Method
+        // Priprema podataka za placanje
+        private static void PripremiPlacanje(
+            Placanje placanje,
+            PodaciZaPlacanje korisnik)
+        {
+            placanje.IdKorisnika = korisnik.IdKorisnika;
+            placanje.PopustPrimijenjen = korisnik.StudentskiStatus;
+
+            placanje.Iznos =
+                IzracunajIznosClanarine(korisnik.StudentskiStatus);
+        }
+
+        // Extract Method
+        // Izdvajanje poslovne logike obracuna clanarine
+        private static double IzracunajIznosClanarine(
+            bool studentskiStatus)
+        {
+            double popust = studentskiStatus
+                ? OsnovnaCijenaClanarine * StopaStudentskogPopusta
+                : 0.00;
+
+            return OsnovnaCijenaClanarine - popust;
+        }
+
+        // Extract Method
+        // Spremanje placanja u bazu podataka
+        private async Task<IActionResult> SacuvajPlacanjeAsync(
+            Placanje placanje)
+        {
+            _context.Add(placanje);
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = PorukaUspjesnogPlacanja;
+
+            return RedirectToAction("Dashboard", "Home");
+        }
+
+        // Extract Method
+        // Obrada nevalidnog modela
+        private IActionResult PrikaziNevalidnoPlacanje(
+            Placanje placanje)
+        {
+            EvidentirajGreskePlacanja();
+
+            ViewBag.IsStudent = placanje.PopustPrimijenjen;
+            ViewBag.Amount = placanje.Iznos;
+
+            return View(placanje);
+        }
+
+        // Replace Loop with Pipeline
+        // Uklanjanje ugnijezdenih foreach petlji
+        private void EvidentirajGreskePlacanja()
+        {
+            var greske = ModelState.SelectMany(
+                entry => entry.Value.Errors.Select(
+                    error => $"Greška za {entry.Key}: {error.ErrorMessage}"));
+
+            foreach (var greska in greske)
+            {
+                Console.WriteLine(greska);
+            }
+        }
+
         private bool PlacanjeExists(int id)
         {
             return _context.Placanje.Any(e => e.IdPlacanja == id);
