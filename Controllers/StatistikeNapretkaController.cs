@@ -366,6 +366,69 @@ namespace OptiShape.Controllers
             return View(statistikeNapretka);
         }
 
+        private const double CentimetriUMetre = 100.0;
+        private const double BmiPragPothranjenost = 18.5;
+        private const double BmiPragNormalno = 25.0;
+
+        [NonAction]
+        public async Task<IActionResult> CreateRefactored([Bind("IdZapisa,Datum,Tezina,KalorijskiUnos,IdKorisnika")] StatistikeNapretka statistikeNapretka)
+        {
+            var visina = await _context.Korisnik
+                .AsNoTracking()
+                .Where(k => k.IdKorisnika == statistikeNapretka.IdKorisnika)
+                .Select(k => (double?)k.Visina)
+                .FirstOrDefaultAsync();
+
+            if (visina == null)
+            {
+                ModelState.AddModelError("IdKorisnika", "Korisnik nije pronađen.");
+                await PopuniKorisnikeZaView(statistikeNapretka.IdKorisnika);
+                return View(statistikeNapretka);
+            }
+
+            if (!ValidirajIIzracunajBmi(statistikeNapretka, visina.Value))
+            {
+                ModelState.AddModelError("IdKorisnika", "Visina ili težina korisnika nije validna.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await PopuniKorisnikeZaView(statistikeNapretka.IdKorisnika);
+                return View(statistikeNapretka);
+            }
+
+            _context.Add(statistikeNapretka);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Statistika napretka je uspješno dodana.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private bool ValidirajIIzracunajBmi(StatistikeNapretka model, double visinaCm)
+        {
+            var visinaMetri = visinaCm / CentimetriUMetre;
+            if (visinaMetri <= 0 || model.Tezina <= 0)
+                return false;
+
+            var bmi = Math.Round(model.Tezina / (visinaMetri * visinaMetri), 2);
+            model.Bmi = bmi;
+            TempData["BmiKategorija"] = bmi switch
+            {
+                < BmiPragPothranjenost => "Pothranjenost",
+                < BmiPragNormalno => "Normalna tjelesna masa",
+                _ => "Povećana tjelesna masa"
+            };
+            return true;
+        }
+
+        private async Task PopuniKorisnikeZaView(int odabraniId)
+        {
+            var korisnici = await _context.Korisnik
+                .AsNoTracking()
+                .Select(k => new { k.IdKorisnika, PunoIme = k.Ime + " " + k.Prezime })
+                .ToListAsync();
+            ViewData["IdKorisnika"] = new SelectList(korisnici, "IdKorisnika", "PunoIme", odabraniId);
+        }
+
         // GET: StatistikeNapretka/Edit/5
         [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Edit(int? id)
